@@ -1,16 +1,20 @@
 package com.liuzhihang.doc.view.contract;
 
+import com.google.gson.JsonParser;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiMethod;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.config.TemplateSettings;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.Header;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.RequestHeader;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.service.impl.SpringDocViewServiceImpl;
+import com.liuzhihang.doc.view.utils.CurlUtils;
+import com.liuzhihang.doc.view.utils.RestRequestBuilder;
+import com.liuzhihang.doc.view.utils.PostmanCollectionBuilder;
 import com.liuzhihang.doc.view.utils.SpringPsiUtils;
 
 import java.nio.charset.StandardCharsets;
@@ -46,6 +50,40 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
         }
     }
 
+    public void testPathVariablesAreRenderedInTheRequestUrl() {
+        PsiClass controller = myFixture.addClass("""
+                package contract.openapi3;
+                import org.springframework.web.bind.annotation.*;
+                import io.swagger.v3.oas.annotations.Parameter;
+                @RestController
+                public class Coupons {
+                    @GetMapping("/marketing/i/admin/seller/coupon_template/{id}")
+                    public void detail(@PathVariable Long id) {}
+                    @GetMapping("/shops/{shop}/coupons/{id}")
+                    public void mixed(@PathVariable("shop") String seller,
+                        @PathVariable(name="id") @Parameter(example="42") long couponId,
+                        @RequestParam(defaultValue="active") String status) {}
+                }
+                """);
+        var service = new SpringDocViewServiceImpl();
+        CodeDocument detail = service.buildClassMethodDoc(controller, method(controller, "detail"));
+        assertEquals("", detail.getReqFormExample());
+        assertEquals("id", detail.getReqParamList().getFirst().getName());
+        assertEquals("```http\nGET /marketing/i/admin/seller/coupon_template/1\n```",
+                new DocumentTemplateModel(getProject(), detail).getRequestExample());
+
+        CodeDocument mixed = service.buildClassMethodDoc(controller, method(controller, "mixed"));
+        assertEquals("status=active", mixed.getReqFormExample());
+        assertEquals("```http\nGET /shops/{shop}/coupons/42?status=active\n```",
+                new DocumentTemplateModel(getProject(), mixed).getRequestExample());
+        String url = "{{host}}/shops/{shop}/coupons/42?status=active";
+        assertTrue(CurlUtils.build(mixed).contains(url));
+        assertTrue(RestRequestBuilder.build(mixed, false).contains(url));
+        var collection = JsonParser.parseString(PostmanCollectionBuilder.build(mixed)).getAsJsonObject();
+        var request = collection.getAsJsonArray("item").get(0).getAsJsonObject().getAsJsonObject("request");
+        assertEquals(url, request.getAsJsonObject("url").get("raw").getAsString());
+    }
+
     public void testSpringBindingNamesWinAndOpenApiNameIsFallback() {
         PsiClass controller = myFixture.addClass("""
                 package contract.openapi3;
@@ -78,13 +116,13 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
                 }
                 """);
 
-        List<Param> requestParams = SpringPsiUtils.buildFormParam(method(controller, "requestParams"));
+        List<RequestParameter> requestParams = SpringPsiUtils.buildFormParam(method(controller, "requestParams"));
         assertEquals(List.of("spring-name", "spring-value", "openapi-fallback", "conflictingAlias", "openapi-only", "blankOpenApiName"),
-                requestParams.stream().map(Param::getName).toList());
+                requestParams.stream().map(RequestParameter::getName).toList());
 
-        List<Param> pathVariables = SpringPsiUtils.buildFormParam(method(controller, "pathVariables"));
+        List<RequestParameter> pathVariables = SpringPsiUtils.buildFormParam(method(controller, "pathVariables"));
         assertEquals(List.of("path-name", "path-value", "openapi-path-fallback"),
-                pathVariables.stream().map(Param::getName).toList());
+                pathVariables.stream().map(RequestParameter::getName).toList());
     }
 
     public void testRequestHeaderNameAndValueAliasesOpenApiFallbackAndConflict() {
@@ -109,9 +147,9 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
                 }
                 """);
 
-        List<Header> headers = SpringPsiUtils.buildHeader(method(controller, "headers"));
+        List<RequestHeader> headers = SpringPsiUtils.buildHeader(method(controller, "headers"));
         assertEquals(List.of("X-Name", "X-Value", "X-OpenAPI", "conflictingAlias"),
-                headers.subList(1, headers.size()).stream().map(Header::getName).toList());
+                headers.subList(1, headers.size()).stream().map(RequestHeader::getName).toList());
     }
 
     public void testRequestHeaderNameAndParameterDescriptionExampleAreMapped() {
@@ -134,8 +172,8 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
                 }
                 """);
 
-        List<Header> headers = SpringPsiUtils.buildHeader(method(controller, "headers"));
-        Header traceHeader = headers.get(1);
+        List<RequestHeader> headers = SpringPsiUtils.buildHeader(method(controller, "headers"));
+        RequestHeader traceHeader = headers.get(1);
         assertEquals("X-Trace", traceHeader.getName());
         assertEquals("  追踪标识  ", traceHeader.getDesc());
         assertEquals("trace-123", traceHeader.getValue());
@@ -163,7 +201,7 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
                 """);
 
         PsiMethod method = method(controller, "search");
-        DocView docView = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, method);
+        CodeDocument docView = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, method);
         assertEquals("search", docView.getReqParamList().get(0).getName());
         assertEquals("参数描述", docView.getReqParamList().get(0).getDesc());
         assertEquals("alice", docView.getReqParamList().get(0).getExample());
@@ -203,7 +241,7 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
                 }
                 """);
 
-        List<Param> params = SpringPsiUtils.buildFormParam(method(controller, "examples"));
+        List<RequestParameter> params = SpringPsiUtils.buildFormParam(method(controller, "examples"));
         assertEquals(7, params.size());
         assertNull(params.get(0).getExample());
         assertNull(params.get(1).getExample());
@@ -213,7 +251,7 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
         assertEquals("retained-empty-content", params.get(5).getExample());
         assertEquals("retained-empty-array", params.get(6).getExample());
 
-        List<Header> headers = SpringPsiUtils.buildHeader(method(controller, "examples"));
+        List<RequestHeader> headers = SpringPsiUtils.buildHeader(method(controller, "examples"));
         assertNull(headers.get(1).getValue());
     }
 
@@ -245,8 +283,8 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
 
         TemplateSettings.getInstance(getProject()).setSpringTemplate(
                 "${DocView.requestHeader}---PARAMS---${DocView.requestParam}---REQUEST---${DocView.requestExample}\n");
-        DocView docView = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, method(controller, "metadata"));
-        String markdown = DocViewData.markdownText(getProject(), docView);
+        CodeDocument docView = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, method(controller, "metadata"));
+        String markdown = DocumentTemplateModel.markdownText(getProject(), docView);
         Path goldenFile = Path.of(getTestDataPath(), "contracts/markdown/openapi3-parameter-metadata.md");
         String expectedMarkdown = StringUtil.convertLineSeparators(
                 Files.readString(goldenFile, StandardCharsets.UTF_8));
@@ -273,7 +311,7 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
                 }
                 """);
 
-        Param query = SpringPsiUtils.buildFormParam(method(controller, "fallback")).get(0);
+        RequestParameter query = SpringPsiUtils.buildFormParam(method(controller, "fallback")).get(0);
         assertEquals("Javadoc 参数说明", query.getDesc());
     }
 
@@ -304,9 +342,9 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
                 }
                 """);
 
-        List<Param> params = SpringPsiUtils.buildFormParam(method(controller, "required"));
+        List<RequestParameter> params = SpringPsiUtils.buildFormParam(method(controller, "required"));
         assertEquals(List.of(true, false, false, true, false, true, false, true),
-                params.stream().map(Param::getRequired).toList());
+                params.stream().map(RequestParameter::getRequired).toList());
     }
 
     public void testRequestHeaderRequiredUsesSpringDefaultValueAndConfiguredMarker() {
@@ -331,10 +369,10 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
                 }
                 """);
 
-        List<Header> headers = SpringPsiUtils.buildHeader(method(controller, "headers"));
+        List<RequestHeader> headers = SpringPsiUtils.buildHeader(method(controller, "headers"));
         assertEquals(List.of(true, false, false, true),
-                headers.subList(1, headers.size()).stream().map(Header::getRequired).toList());
-        Header defaulted = headers.get(3);
+                headers.subList(1, headers.size()).stream().map(RequestHeader::getRequired).toList());
+        RequestHeader defaulted = headers.get(3);
         assertEquals("fallback", defaulted.getValue());
         assertEquals("", defaulted.getDesc());
         assertTrue(defaulted.getDescription().supplementaryText().contains("Spring 默认值"));
@@ -385,8 +423,8 @@ public final class OpenApi3ParameterMetadataTest extends LightJavaCodeInsightFix
                 }
                 """);
 
-        List<Param> params = SpringPsiUtils.buildFormParam(method(controller, "boundary"));
-        assertEquals(List.of("status", "direct"), params.stream().map(Param::getName).toList());
+        List<RequestParameter> params = SpringPsiUtils.buildFormParam(method(controller, "boundary"));
+        assertEquals(List.of("status", "direct"), params.stream().map(RequestParameter::getName).toList());
     }
 
     private void installAnnotationStubs() {

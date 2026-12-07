@@ -22,7 +22,7 @@ import com.alibaba.fastjson2.annotation.JSONField;
 
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.psi.PsiElement;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
+import com.liuzhihang.doc.view.utils.HttpUtils;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -148,7 +148,7 @@ public class AliyunTranslator extends AbstractTranslator {
         headers.put("x-acs-signature-method", "HMAC-SHA1");
         headers.put("x-acs-version", "2019-01-02");  // 版本可选
 
-        return HttpUtil.post(url, headers, body, getConfig().getTimeout());
+        return HttpUtils.postTranslation(url, headers, body, getConfig().getTimeout());
     }
 
     /**

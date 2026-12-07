@@ -5,7 +5,9 @@ import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.project.Project;
 import com.liuzhihang.doc.view.config.YApiSettings;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.config.YApiProfiles;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.exception.YApiRemoteException;
 import com.liuzhihang.doc.view.integration.dto.YApiCat;
 import com.liuzhihang.doc.view.integration.dto.YapiSave;
 import com.liuzhihang.doc.view.service.impl.YApiInterfaceUrlResolver;
@@ -31,7 +33,7 @@ public final class YApiUploadOrchestrator {
     }
 
     public YApiUploadOrchestrator(YApiFacadeService facadeService, YapiSaveFactory saveFactory) {
-        this(facadeService, YApiUploadOrchestrator::uploadSettings, saveFactory::create);
+        this(facadeService, YApiProfiles::effective, saveFactory::create);
     }
 
     YApiUploadOrchestrator(YApiFacadeService facadeService,
@@ -56,20 +58,10 @@ public final class YApiUploadOrchestrator {
         this.readAction = readAction;
     }
 
-    /** Freeze the current project configuration for this upload batch. */
-    private static YApiSettings uploadSettings(Project project) {
-        YApiSettings persisted = YApiSettings.getInstance(project);
-        YApiSettings snapshot = new YApiSettings();
-        snapshot.setUrl(persisted.getUrl());
-        snapshot.setProjectId(persisted.getProjectId());
-        snapshot.setToken(persisted.getToken());
-        return snapshot;
-    }
-
-    public List<UploadItemResult> upload(Project project, List<DocView> docViews) {
+    public List<UploadItemResult> upload(Project project, List<CodeDocument> docViews) {
         YApiSettings settings = requiredSettings(project);
         List<UploadItemResult> results = new ArrayList<>();
-        for (DocView docView : docViews) {
+        for (CodeDocument docView : docViews) {
             ProgressManager.checkCanceled();
             if (project != null && project.isDisposed()) {
                 throw new ProcessCanceledException();
@@ -79,7 +71,7 @@ public final class YApiUploadOrchestrator {
         return results;
     }
 
-    private UploadItemResult uploadOne(YApiSettings settings, DocView docView) {
+    private UploadItemResult uploadOne(YApiSettings settings, CodeDocument docView) {
         String reference = docView == null ? "unknown" : docView.getMethod() + " " + docView.getPath();
         final YapiSave save;
         try {
@@ -105,7 +97,7 @@ public final class YApiUploadOrchestrator {
         }
     }
 
-    private YapiSave createSaveInReadAction(YApiSettings settings, DocView docView) {
+    private YapiSave createSaveInReadAction(YApiSettings settings, CodeDocument docView) {
         return readAction.compute(() -> saveMapper.create(settings, new YApiCat(), docView));
     }
 
@@ -173,7 +165,7 @@ public final class YApiUploadOrchestrator {
 
     @FunctionalInterface
     interface SaveMapper {
-        YapiSave create(YApiSettings settings, YApiCat category, DocView docView);
+        YapiSave create(YApiSettings settings, YApiCat category, CodeDocument docView);
     }
 
     @FunctionalInterface

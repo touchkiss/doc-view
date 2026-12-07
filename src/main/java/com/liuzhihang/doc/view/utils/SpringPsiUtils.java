@@ -3,38 +3,34 @@ package com.liuzhihang.doc.view.utils;
 import com.intellij.codeInsight.AnnotationUtil;
 import com.intellij.lang.jvm.annotation.JvmAnnotationAttribute;
 import com.intellij.lang.jvm.annotation.JvmAnnotationConstantValue;
-import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.module.Module;
 import com.intellij.openapi.progress.ProgressManager;
-import com.intellij.openapi.util.Computable;
 import com.intellij.psi.*;
-import com.intellij.psi.impl.java.stubs.index.JavaAnnotationIndex;
 import com.intellij.psi.javadoc.PsiDocComment;
-import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.util.InheritanceUtil;
 import com.intellij.psi.util.PsiTypesUtil;
 import com.intellij.psi.util.PsiUtil;
+import com.liuzhihang.doc.view.service.spring.SpringEndpoints;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.constant.FieldTypeConstant;
 import com.liuzhihang.doc.view.constant.SpringConstant;
 import com.liuzhihang.doc.view.constant.ValidationConstant;
 import com.liuzhihang.doc.view.constant.SwaggerConstant;
-import com.liuzhihang.doc.view.dto.Body;
+import com.liuzhihang.doc.view.dto.SchemaNode;
 import com.liuzhihang.doc.view.dto.DocDescription;
 import com.liuzhihang.doc.view.dto.DocDescription.Source;
-import com.liuzhihang.doc.view.dto.Header;
+import com.liuzhihang.doc.view.dto.RequestHeader;
 import com.liuzhihang.doc.view.dto.JsonWireType;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Strings;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.liuzhihang.doc.view.constant.MethodConstant.*;
+import static com.liuzhihang.doc.view.constant.MethodConstant.GET;
 
 /**
  * Spring 相关操作工具类
@@ -52,198 +48,49 @@ public class SpringPsiUtils extends ParamPsiUtils {
 
     private static final String SPRING_DEFAULT_VALUE_SENTINEL = "\n\t\t\n\t\t\n\uE000\uE001\uE002\n\t\t\t\t\n";
 
-    /**
-     * 检查类或者接口是否是 Spring 接口
-     *
-     * @param psiClass
-     * @return
-     */
+    /** @deprecated Use {@link SpringEndpoints#isController}. */
+    @Deprecated
     public static boolean isSpringClass(@NotNull PsiClass psiClass) {
-
-        return ApplicationManager.getApplication().runReadAction((Computable<Boolean>) () -> {
-
-            Settings settings = Settings.getInstance(psiClass.getProject());
-
-            return AnnotationUtil.isAnnotated(psiClass, settings.getContainClassAnnotationName(), 0);
-        });
-
+        return SpringEndpoints.isController(psiClass);
     }
 
-    /**
-     * 检查方法是否满足 Spring 相关条件
-     * <p>
-     * 不是构造方法, 且 公共 非静态, 有相关注解
-     *
-     * @param psiMethod
-     * @return true 是spring 方法
-     */
+    /** @deprecated Use {@link SpringEndpoints#isHandler}. */
+    @Deprecated
     public static boolean isSpringMethod(@NotNull PsiMethod psiMethod) {
-
-        return ApplicationManager.getApplication().runReadAction((Computable<Boolean>) () -> {
-            Settings settings = Settings.getInstance(psiMethod.getProject());
-
-            return !psiMethod.isConstructor() && CustomPsiUtils.hasModifierProperty(psiMethod, PsiModifier.PUBLIC) && !CustomPsiUtils.hasModifierProperty(psiMethod, PsiModifier.STATIC) && AnnotationUtil.isAnnotated(psiMethod, settings.getContainMethodAnnotationName(), 0);
-        });
-
+        return SpringEndpoints.isHandler(psiMethod);
     }
 
-    /**
-     * 从 module 中获取所有符合生成 DocView 文档的类
-     *
-     * @param module 项目 Module
-     * @return 所有符合 DocView 文档类
-     */
+    /** @deprecated Use {@link SpringEndpoints#findControllers}. */
+    @Deprecated
     public static List<PsiClass> findDocViewFromModule(Module module) {
-
-        Collection<PsiAnnotation> psiAnnotations = new ArrayList<>(JavaAnnotationIndex.getInstance().getAnnotations("Controller", module.getProject(), GlobalSearchScope.moduleScope(module)));
-        Collection<PsiAnnotation> restController = JavaAnnotationIndex.getInstance().getAnnotations("RestController", module.getProject(), GlobalSearchScope.moduleScope(module));
-        psiAnnotations.addAll(restController);
-        List<PsiClass> psiClasses = new LinkedList<>();
-
-        for (PsiAnnotation psiAnnotation : psiAnnotations) {
-            ProgressManager.checkCanceled();
-            PsiModifierList psiModifierList = (PsiModifierList) psiAnnotation.getParent();
-            PsiElement psiElement = psiModifierList.getParent();
-
-            if (psiElement instanceof PsiClass psiClass && isSpringClass(psiClass)) {
-                psiClasses.add(psiClass);
-            }
-        }
-        return psiClasses;
+        return SpringEndpoints.findControllers(module);
     }
 
+    /** @deprecated Use {@link SpringEndpoints#httpMethod}. */
+    @Deprecated
     @NotNull
     public static String method(PsiMethod psiMethod) {
-
-        String method;
-
-        if (AnnotationUtil.isAnnotated(psiMethod, SpringConstant.GET_MAPPING, 0)) {
-            method = GET;
-        } else if (AnnotationUtil.isAnnotated(psiMethod, SpringConstant.POST_MAPPING, 0)) {
-            method = POST;
-        } else if (AnnotationUtil.isAnnotated(psiMethod, SpringConstant.PUT_MAPPING, 0)) {
-            method = PUT;
-        } else if (AnnotationUtil.isAnnotated(psiMethod, SpringConstant.DELETE_MAPPING, 0)) {
-            method = DELETE;
-        } else if (AnnotationUtil.isAnnotated(psiMethod, SpringConstant.PATCH_MAPPING, 0)) {
-            method = PATCH;
-        } else if (AnnotationUtil.isAnnotated(psiMethod, SpringConstant.REQUEST_MAPPING, 0)) {
-            PsiAnnotation annotation = AnnotationUtil.findAnnotation(psiMethod, SpringConstant.REQUEST_MAPPING);
-            if (annotation == null) {
-                method = GET;
-            } else {
-                String value = AnnotationUtil.getStringAttributeValue(annotation, "method");
-                method = value == null ? GET : value;
-            }
-        } else {
-            method = GET;
-        }
-
-        return method.toUpperCase();
+        return SpringEndpoints.httpMethod(psiMethod);
     }
 
-    /**
-     * 从类注解中解析出请求路径
-     *
-     * @param psiClass  类
-     * @param psiMethod 方法
-     * @return 路径, 路径开头为 /
-     * @see SpringPsiUtils#path(PsiAnnotation)
-     */
+    /** @deprecated Use {@link SpringEndpoints#path}. */
+    @Deprecated
     @NotNull
     public static String path(PsiClass psiClass, @NotNull PsiMethod psiMethod) {
-
-        String classPath = classPath(psiClass);
-        String methodPath = methodPath(psiMethod);
-
-        if (StringUtils.isBlank(classPath)) {
-            return methodPath;
-        }
-
-        if (StringUtils.isBlank(methodPath)) {
-            return classPath;
-        }
-
-        // 拼接最终结果
-        return classPath + methodPath;
+        return SpringEndpoints.path(psiClass, psiMethod);
     }
 
-    /**
-     * 获取类的路径, 比如 @RequestMapping("/xxx")
-     *
-     * @param psiClass 类
-     * @return 路径
-     */
+    /** @deprecated Use {@link SpringEndpoints#classPath}. */
+    @Deprecated
     @NotNull
     public static String classPath(PsiClass psiClass) {
-        // controller 路径
-        PsiAnnotation annotation = AnnotationUtil.findAnnotation(psiClass, SpringConstant.REQUEST_MAPPING);
-
-        return path(annotation);
+        return SpringEndpoints.classPath(psiClass);
     }
 
-    /**
-     * 根据方法获取请求路径, 就是方法注解中写的路径
-     *
-     * @param psiMethod 方法
-     * @return 请求方式
-     */
+    /** @deprecated Use {@link SpringEndpoints#methodPath}. */
+    @Deprecated
     public static String methodPath(PsiMethod psiMethod) {
-
-        String url = "";
-
-        // 是否包含 Spring xxxMapping 注解
-        if (AnnotationUtil.isAnnotated(psiMethod, SpringConstant.MAPPING_ANNOTATIONS, 0)) {
-            url = path(AnnotationUtil.findAnnotation(psiMethod, SpringConstant.MAPPING_ANNOTATIONS));
-        }
-        return url;
-    }
-
-    /**
-     * 从注解中解析路径, 路径结构都为 /xxx
-     * <p>
-     * 开头为 /
-     * 结束没有 /
-     * 空时为 ""
-     *
-     * @param annotation 需要解析路径的注解, 可能是 xxxController 也可能是 xxxMapping
-     * @return 注解 value 字段对应的路径
-     */
-    @NotNull
-    private static String path(PsiAnnotation annotation) {
-        if (annotation == null) {
-            return "";
-        }
-        String path = firstDeclaredPath(annotation, ANNOTATION_VALUE);
-        if (path == null) {
-            path = firstDeclaredPath(annotation, "path");
-        }
-        if (path != null) {
-            if (!path.startsWith("/")) {
-                path = "/" + path;
-            }
-
-            if (path.endsWith("/")) {
-                path = path.substring(0, path.length() - 1);
-            }
-
-            return path;
-        }
-        return "";
-    }
-
-    private static String firstDeclaredPath(PsiAnnotation annotation, String attribute) {
-        PsiAnnotationMemberValue value = annotation.findDeclaredAttributeValue(attribute);
-        if (value instanceof PsiArrayInitializerMemberValue array) {
-            PsiAnnotationMemberValue[] values = array.getInitializers();
-            value = values.length == 0 ? null : values[0];
-        }
-        if (value == null) {
-            return null;
-        }
-        Object evaluated = JavaPsiFacade.getInstance(annotation.getProject())
-                .getConstantEvaluationHelper().computeConstantExpression(value);
-        return evaluated instanceof String text ? text : null;
+        return SpringEndpoints.methodPath(psiMethod);
     }
 
     /**
@@ -254,21 +101,7 @@ public class SpringPsiUtils extends ParamPsiUtils {
      */
     public static ContentTypeEnum contentType(@NotNull PsiMethod psiMethod) {
 
-        PsiParameter[] parameters = psiMethod.getParameterList().getParameters();
-
-        for (PsiParameter parameter : parameters) {
-            ProgressManager.checkCanceled();
-
-            // 通用排除字段
-            if (DocViewUtils.isExcludeParameter(parameter)) {
-                continue;
-            }
-
-            if (AnnotationUtil.isAnnotated(parameter, SpringConstant.REQUEST_BODY, 0)) {
-                return ContentTypeEnum.JSON;
-            }
-        }
-        return ContentTypeEnum.FORM;
+        return requestBodyParam(psiMethod) == null ? ContentTypeEnum.FORM : ContentTypeEnum.JSON;
     }
 
     /**
@@ -277,6 +110,7 @@ public class SpringPsiUtils extends ParamPsiUtils {
      * @param psiMethod 方法
      * @return 被 @RequestBody 修饰的参数
      */
+    @Nullable
     public static PsiParameter requestBodyParam(@NotNull PsiMethod psiMethod) {
         PsiParameter[] parameters = psiMethod.getParameterList().getParameters();
 
@@ -302,12 +136,16 @@ public class SpringPsiUtils extends ParamPsiUtils {
      * @return
      */
     @NotNull
-    public static List<Header> buildHeader(@NotNull PsiMethod psiMethod) {
-        List<Header> list = new ArrayList<>();
+    public static List<RequestHeader> buildHeader(@NotNull PsiMethod psiMethod) {
+        return buildHeader(psiMethod, contentType(psiMethod));
+    }
+
+    @NotNull
+    public static List<RequestHeader> buildHeader(@NotNull PsiMethod psiMethod, @NotNull ContentTypeEnum contentType) {
+        List<RequestHeader> list = new ArrayList<>();
 
         // 先设置 header 中的 contentType
-        ContentTypeEnum contentType = contentType(psiMethod);
-        Header contentTypeHeader = new Header();
+        RequestHeader contentTypeHeader = new RequestHeader();
         contentTypeHeader.setRequired(true);
         contentTypeHeader.setName(contentType.getKey());
         contentTypeHeader.setValue(contentType.getValue());
@@ -324,7 +162,7 @@ public class SpringPsiUtils extends ParamPsiUtils {
             }
 
             PsiAnnotation requestHeader = AnnotationUtil.findAnnotation(parameter, SpringConstant.REQUEST_HEADER);
-            Header header = new Header();
+            RequestHeader header = new RequestHeader();
             header.setPsiElement(parameter);
             header.setRequired(isParameterRequired(parameter));
             header.setName(parameterName(parameter));
@@ -349,12 +187,12 @@ public class SpringPsiUtils extends ParamPsiUtils {
      * @return Body
      */
     @NotNull
-    public static Body buildBody(@NotNull PsiParameter parameter) {
-        Body root = new Body();
+    public static SchemaNode buildBody(@NotNull PsiParameter parameter) {
+        SchemaNode root = new SchemaNode();
         PsiType type = parameter.getType();
         // 基本类型
         if (type instanceof PsiPrimitiveType || FieldTypeConstant.FIELD_TYPE.containsKey(type.getPresentableText())) {
-            Body body = new Body();
+            SchemaNode body = new SchemaNode();
             body.setPsiElement(parameter);
             PsiMethod method = parameter.getDeclarationScope() instanceof PsiMethod owner ? owner : null;
             body.setDescription(parameterDescription(method, parameter, false));
@@ -406,7 +244,7 @@ public class SpringPsiUtils extends ParamPsiUtils {
         Map<String, Object> fieldMap = new LinkedHashMap<>();
         String name = parameter.getName();
         PsiType type = parameter.getType();
-        Object defaultValue = getDefaultValue(parameter, type);
+        Object defaultValue = PsiConstantUtils.initializerValue(parameter, type);
 
         if (type instanceof PsiPrimitiveType) {
             fieldMap.put(name, defaultValue == null ? PsiTypesUtil.getDefaultValue(type) : defaultValue);
@@ -423,55 +261,10 @@ public class SpringPsiUtils extends ParamPsiUtils {
 
     }
 
+    /** @deprecated Use {@link PsiConstantUtils#initializerValue}. */
+    @Deprecated
     public static @Nullable Object getDefaultValue(@NotNull PsiVariable parameter, PsiType type) {
-        Object defaultValue = null;
-        if (type instanceof PsiPrimitiveType || FieldTypeConstant.FIELD_TYPE.containsKey(type.getPresentableText())) {
-
-            // 没有注释 tag 时, 回退读取字段的默认初始化值
-            // 例如: int age = 15;  ->  "15"
-            //       String name = "hello";  ->  "hello"
-            PsiExpression initializer = parameter.getInitializer();
-            if (initializer != null) {
-                Object constantValue = PsiConstantUtils.constantValue(initializer);
-                if (constantValue != null) {
-                    Object value = type instanceof PsiPrimitiveType
-                            ? com.intellij.psi.util.TypeConversionUtil.computeCastTo(constantValue, type)
-                            : constantValue;
-                    // JSON does not support NaN or Infinity; preserve the expression as an example.
-                    if ((value instanceof Double doubleValue && !Double.isFinite(doubleValue))
-                            || (value instanceof Float floatValue && !Float.isFinite(floatValue))) {
-                        return initializer.getText();
-                    }
-                    return value;
-                }
-                String initText = initializer.getText();
-                if (StringUtils.isNotBlank(initText)) {
-                    // 去掉字符串字面量两侧的双引号
-                    String defaultValueStr = Strings.CS.removeEnd(Strings.CS.removeStart(initText, "\""), "\"");
-                    // 现在完整的类型转换逻辑
-                    String typeName = type instanceof PsiPrimitiveType
-                            ? type.getCanonicalText()    // "int", "long", ...
-                            : type.getPresentableText(); // "Integer", "Long", "String", ...
-
-                    try {
-                        defaultValue = switch (typeName) {
-                            case "int", "Integer" -> Integer.parseInt(defaultValueStr);
-                            case "long", "Long" -> Long.parseLong(defaultValueStr);
-                            case "double", "Double" -> Double.parseDouble(defaultValueStr);
-                            case "float", "Float" -> Float.parseFloat(defaultValueStr);
-                            case "boolean", "Boolean" -> Boolean.parseBoolean(defaultValueStr);
-                            case "short", "Short" -> Short.parseShort(defaultValueStr);
-                            case "byte", "Byte" -> Byte.parseByte(defaultValueStr);
-                            case "char", "Character" -> defaultValueStr.charAt(0); // 取字符串第一个字符
-                            default -> defaultValueStr;         // String 等直接用
-                        };
-                    } catch (NumberFormatException e) {
-                        defaultValue = defaultValueStr; // initializer 是复杂表达式时回退字符串
-                    }
-                }
-            }
-        }
-        return defaultValue;
+        return PsiConstantUtils.initializerValue(parameter, type);
     }
 
     /**
@@ -481,20 +274,22 @@ public class SpringPsiUtils extends ParamPsiUtils {
      * @return
      */
     @NotNull
-    public static String reqParamKV(List<Param> requestParam) {
+    public static String reqParamKV(List<RequestParameter> requestParam) {
 
         if (requestParam == null || requestParam.isEmpty()) {
             return "";
         }
 
-        StringBuilder paramKV = new StringBuilder();
+        StringJoiner paramKV = new StringJoiner("&");
 
-        for (Param param : requestParam) {
+        for (RequestParameter param : requestParam) {
             ProgressManager.checkCanceled();
-            paramKV.append("&").append(param.getName()).append("=").append(param.getExample());
+            if (param.getPathVariableName() == null) {
+                paramKV.add(param.getName() + "=" + param.getExample());
+            }
         }
 
-        return paramKV.substring(1);
+        return paramKV.toString();
     }
 
     /**
@@ -503,7 +298,7 @@ public class SpringPsiUtils extends ParamPsiUtils {
      * @param psiMethod 方法
      * @return 参数
      */
-    public static List<Param> buildFormParam(PsiMethod psiMethod) {
+    public static List<RequestParameter> buildFormParam(PsiMethod psiMethod) {
 
         if (!psiMethod.hasParameters()) {
             return null;
@@ -512,7 +307,8 @@ public class SpringPsiUtils extends ParamPsiUtils {
         PsiParameter[] parameters = psiMethod.getParameterList().getParameters();
 
         Set<String> paramNameSet = new HashSet<>();
-        List<Param> list = new ArrayList<>();
+        Set<String> pathNames = new HashSet<>();
+        List<RequestParameter> list = new ArrayList<>();
         for (PsiParameter parameter : parameters) {
             ProgressManager.checkCanceled();
 
@@ -532,6 +328,18 @@ public class SpringPsiUtils extends ParamPsiUtils {
             }
             String parameterName = parameterName(parameter);
 
+            var pathVariable = parameter.getAnnotation(SpringConstant.PATH_VARIABLE);
+            if (pathVariable != null) {
+                String variable = StringUtils.firstNonBlank(AnnotationUtil.getStringAttributeValue(pathVariable, "name"),
+                        AnnotationUtil.getStringAttributeValue(pathVariable, ANNOTATION_VALUE), parameter.getName());
+                if (pathNames.add(variable)) {
+                    RequestParameter param = buildPramFromParameter(psiMethod, parameter, parameterName);
+                    param.setPathVariableName(variable);
+                    list.add(param);
+                }
+                continue;
+            }
+
             // 已经包含该字段
             if (!paramNameSet.add(parameterName)) {
                 continue;
@@ -548,7 +356,7 @@ public class SpringPsiUtils extends ParamPsiUtils {
             } else if (InheritanceUtil.isInheritor(type, CommonClassNames.JAVA_UTIL_MAP)) {
                 list.add(buildPramFromParameter(psiMethod, parameter, parameterName));
             } else {
-                if (!GET.equals(method(psiMethod))) {
+                if (!GET.equals(SpringEndpoints.httpMethod(psiMethod))) {
                     continue;
                 }
                 PsiClass fieldClass = PsiUtil.resolveClassInClassTypeOnly(type);
@@ -592,9 +400,9 @@ public class SpringPsiUtils extends ParamPsiUtils {
     }
 
     @NotNull
-    private static Param buildPramFromField(PsiField field, String parameterName) {
+    private static RequestParameter buildPramFromField(PsiField field, String parameterName) {
 
-        Param param = new Param();
+        RequestParameter param = new RequestParameter();
         param.setPsiElement(field);
         param.setRequired(DocViewUtils.isRequired(field));
         param.setName(parameterName);
@@ -611,8 +419,8 @@ public class SpringPsiUtils extends ParamPsiUtils {
         return param;
     }
 
-    private static Param buildPramFromComponent(PsiRecordComponent component) {
-        Param param = new Param();
+    private static RequestParameter buildPramFromComponent(PsiRecordComponent component) {
+        RequestParameter param = new RequestParameter();
         param.setPsiElement(component);
         param.setRequired(DocViewUtils.isRequired(component));
         param.setName(requestParamName(component, DocViewUtils.fieldName(component, false)));
@@ -664,9 +472,9 @@ public class SpringPsiUtils extends ParamPsiUtils {
     }
 
     @NotNull
-    private static Param buildPramFromParameter(PsiMethod psiMethod, PsiParameter parameter, String parameterName) {
+    private static RequestParameter buildPramFromParameter(PsiMethod psiMethod, PsiParameter parameter, String parameterName) {
 
-        Param param = new Param();
+        RequestParameter param = new RequestParameter();
         param.setPsiElement(parameter);
         param.setRequired(isParameterRequired(parameter));
         param.setName(parameterName);

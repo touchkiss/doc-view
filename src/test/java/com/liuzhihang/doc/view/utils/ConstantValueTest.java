@@ -9,8 +9,8 @@ import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.PsiTestUtil;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 
 import javax.tools.ToolProvider;
 import java.nio.file.Files;
@@ -125,7 +125,7 @@ public class ConstantValueTest extends LightJavaCodeInsightFixtureTestCase {
             assertEquals(10000, SpringPsiUtils.getDefaultValue(code, code.getType()));
             assertEquals("10000", DocViewUtils.fieldExample(code));
             assertEquals("request_id", DocViewUtils.fieldName(cls.findFieldByName("requestId", false), false));
-            Body body = new Body();
+            SchemaNode body = new SchemaNode();
             ParamPsiUtils.buildBodyParam(cls, code, null, body, new HashMap<>(), false);
             assertEquals("10000", body.getChildList().getFirst().getExample());
             Map<String, Object> json = ParamPsiUtils.getFieldsAndDefaultValue(cls, null);
@@ -181,7 +181,7 @@ public class ConstantValueTest extends LightJavaCodeInsightFixtureTestCase {
                 "class Request { String userId; int pageSize; } "
                         + "class Controller { void list(Request request) {} }"), "Controller");
 
-        List<Param> params = SpringPsiUtils.buildFormParam(controller.findMethodsByName("list", false)[0]);
+        List<RequestParameter> params = SpringPsiUtils.buildFormParam(controller.findMethodsByName("list", false)[0]);
 
         assertEquals(2, params.size());
         assertEquals("user_id", params.get(0).getName());
@@ -194,7 +194,7 @@ public class ConstantValueTest extends LightJavaCodeInsightFixtureTestCase {
                 "record Request(String userId, int pageSize) {} "
                         + "class Controller { void list(Request request) {} }"), "Controller");
 
-        List<Param> params = SpringPsiUtils.buildFormParam(controller.findMethodsByName("list", false)[0]);
+        List<RequestParameter> params = SpringPsiUtils.buildFormParam(controller.findMethodsByName("list", false)[0]);
 
         assertEquals(2, params.size());
         assertEquals("userId", params.get(0).getName());
@@ -206,7 +206,7 @@ public class ConstantValueTest extends LightJavaCodeInsightFixtureTestCase {
                 "class Request { @RequestParam(name = \"user_id\") String userId; } "
                         + "class Controller { void list(Request request) {} }"), "Controller");
 
-        List<Param> params = SpringPsiUtils.buildFormParam(controller.findMethodsByName("list", false)[0]);
+        List<RequestParameter> params = SpringPsiUtils.buildFormParam(controller.findMethodsByName("list", false)[0]);
 
         assertEquals(1, params.size());
         assertEquals("user_id", params.get(0).getName());

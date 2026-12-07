@@ -5,9 +5,9 @@ import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiField;
 import com.intellij.psi.util.PsiTypesUtil;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import com.liuzhihang.doc.view.service.SourceDescriptionService;
 import com.liuzhihang.doc.view.utils.DocViewUtils;
 import com.liuzhihang.doc.view.utils.ParamPsiUtils;
@@ -21,22 +21,22 @@ import java.util.Map;
 import java.util.List;
 
 /** Parameter rows and the writable declarations they represent in Doc Editor. */
-record DocEditorFields(List<DocViewParamData> data, Map<DocViewParamData, SourceDescriptionService.Target> targets) {
+record DocEditorFields(List<DocumentParameterRow> data, Map<DocumentParameterRow, SourceDescriptionService.Target> targets) {
     static DocEditorFields read(PsiClass psiClass) {
-        Body rootBody = new Body();
+        SchemaNode rootBody = new SchemaNode();
         rootBody.setQualifiedNameForClassType(psiClass.getQualifiedName());
         boolean isProto = ProtoUtils.isProto(PsiTypesUtil.getClassType(psiClass));
         ParamPsiUtils.buildBodyList(psiClass, null, rootBody, isProto);
-        List<DocViewParamData> rows = DocViewData.buildBodyDataList(rootBody.getChildList());
-        Map<DocViewParamData, SourceDescriptionService.Target> targets = new IdentityHashMap<>();
+        List<DocumentParameterRow> rows = DocumentTemplateModel.buildBodyDataList(rootBody.getChildList());
+        Map<DocumentParameterRow, SourceDescriptionService.Target> targets = new IdentityHashMap<>();
         collectSourceTargets(rows, targets, "");
         return new DocEditorFields(rows, targets);
     }
 
-    static List<DocViewParamData> snapshotParamData(List<DocViewParamData> source) {
-        List<DocViewParamData> snapshot = new ArrayList<>(source.size());
-        for (DocViewParamData data : source) {
-            DocViewParamData copy = new DocViewParamData();
+    static List<DocumentParameterRow> snapshotParamData(List<DocumentParameterRow> source) {
+        List<DocumentParameterRow> snapshot = new ArrayList<>(source.size());
+        for (DocumentParameterRow data : source) {
+            DocumentParameterRow copy = new DocumentParameterRow();
             copy.setName(data.getName());
             copy.setType(data.getType());
             copy.setRequired(data.getRequired());
@@ -59,10 +59,10 @@ record DocEditorFields(List<DocViewParamData> data, Map<DocViewParamData, Source
     }
 
 
-    private static void collectSourceTargets(List<DocViewParamData> rows,
-                                             Map<DocViewParamData, SourceDescriptionService.Target> targets,
+    private static void collectSourceTargets(List<DocumentParameterRow> rows,
+                                             Map<DocumentParameterRow, SourceDescriptionService.Target> targets,
                                              String prefix) {
-        for (DocViewParamData row : rows) {
+        for (DocumentParameterRow row : rows) {
             String path = prefix;
             if (row.getName() != null && !row.getName().isBlank()) {
                 path = prefix.isEmpty() ? row.getName() : prefix + " · " + row.getName();
@@ -79,14 +79,14 @@ record DocEditorFields(List<DocViewParamData> data, Map<DocViewParamData, Source
         }
     }
 
-    Map<SourceDescriptionService.Target, DocViewParamData> directFieldTargets(PsiClass psiClass) {
-        Map<PsiElement, DocViewParamData> visible = new LinkedHashMap<>();
+    Map<SourceDescriptionService.Target, DocumentParameterRow> directFieldTargets(PsiClass psiClass) {
+        Map<PsiElement, DocumentParameterRow> visible = new LinkedHashMap<>();
         for (var row : data) {
             if (row.getPsiElement() != null && !row.isSyntheticContainerNode()) {
                 visible.put(row.getPsiElement(), row);
             }
         }
-        Map<SourceDescriptionService.Target, DocViewParamData> result = new LinkedHashMap<>();
+        Map<SourceDescriptionService.Target, DocumentParameterRow> result = new LinkedHashMap<>();
         if (psiClass.isValid()) {
             for (var field : psiClass.getFields()) {
                 addClassField(result, visible, field, field.getName());
@@ -98,8 +98,8 @@ record DocEditorFields(List<DocViewParamData> data, Map<DocViewParamData, Source
         return result;
     }
 
-    private void addClassField(Map<SourceDescriptionService.Target, DocViewParamData> result,
-                               Map<PsiElement, DocViewParamData> visible, PsiElement element, String name) {
+    private void addClassField(Map<SourceDescriptionService.Target, DocumentParameterRow> result,
+                               Map<PsiElement, DocumentParameterRow> visible, PsiElement element, String name) {
         var row = visible.get(element);
         var target = row == null ? SourceDescriptionService.fieldTarget("字段 · " + name, null, element)
                 : targets.get(row);
@@ -108,7 +108,7 @@ record DocEditorFields(List<DocViewParamData> data, Map<DocViewParamData, Source
         }
     }
 
-    void updateRowDescription(DocViewParamData row) {
+    void updateRowDescription(DocumentParameterRow row) {
         var target = targets.get(row);
         var description = ReadAction.computeBlocking(() -> readTargetDescription(target));
         if (description != null) {

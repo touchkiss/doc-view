@@ -9,6 +9,7 @@ public class YApiInterfaceSummary {
     private Long id;
     @SerializedName("catid")
     private Long catId;
+    private String title;
     private String path;
     private String method;
 }

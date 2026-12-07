@@ -8,8 +8,8 @@ import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.config.YApiSettings;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import com.liuzhihang.doc.view.integration.dto.YApiCat;
 import com.liuzhihang.doc.view.integration.dto.YapiSave;
@@ -139,12 +139,12 @@ public final class ForkYapiSchemaCompatibilityTest extends LightJavaCodeInsightF
     }
 
     private JsonObject schema(PsiClass root, boolean snapshot) {
-        Body body = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(root));
+        SchemaNode body = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(root));
         if (snapshot) {
             body = DtoSchemaCacheService.copyBody(body, null, false);
             assertNull(body.getChildList().get(0).getPsiElement());
         }
-        DocView document = new DocView();
+        CodeDocument document = new CodeDocument();
         document.setName("Schema compatibility");
         document.setDesc("Schema compatibility");
         document.setMethod("POST");

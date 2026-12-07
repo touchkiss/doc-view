@@ -6,9 +6,9 @@ import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiJavaFile;
 import com.intellij.psi.PsiMethod;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
 import com.liuzhihang.doc.view.service.impl.DubboDocViewServiceImpl;
 import com.liuzhihang.doc.view.utils.CustomPsiCommentUtils;
 import com.liuzhihang.doc.view.utils.DubboPsiUtils;
@@ -34,14 +34,14 @@ public final class ParameterDocumentationTest extends LightJavaCodeInsightFixtur
                 }
                 class Page { long size; long current; }
                 """);
-        DocView doc = new DubboDocViewServiceImpl().buildClassMethodDoc(api, api.getMethods()[0]);
+        CodeDocument doc = new DubboDocViewServiceImpl().buildClassMethodDoc(api, api.getMethods()[0]);
         JsonObject example = JsonParser.parseString(doc.getReqBodyExample()).getAsJsonObject();
         assertEquals(Set.of("page", "searchKey", "viewId", "displayType", "fetchOrgsInfo", "maxLevel", "displayLevel"),
                 example.keySet());
         assertEquals(Set.of("size", "current"), example.getAsJsonObject("page").keySet());
         String[] expected = {"分页参数", "关键字", "视图id", "显示类型", "组装所在机构信息", "最大搜索等级", "机构显示级别"};
         assertEquals(expected.length, doc.getReqBody().getChildList().size());
-        String markdown = DocViewData.markdownText(getProject(), doc);
+        String markdown = DocumentTemplateModel.markdownText(getProject(), doc);
         for (int i = 0; i < expected.length; i++) {
             assertEquals(expected[i], doc.getReqBody().getChildList().get(i).getDesc().trim());
             assertTrue(markdown.contains(expected[i]));
@@ -86,7 +86,7 @@ public final class ParameterDocumentationTest extends LightJavaCodeInsightFixtur
                     void query(String id, String empty);
                 }
                 """).getMethods()[0];
-        Body body = DubboPsiUtils.buildBody(method);
+        SchemaNode body = DubboPsiUtils.buildBody(method);
         assertEquals("identifier", body.getChildList().get(0).getDesc());
         assertEquals("", body.getChildList().get(1).getDesc());
     }

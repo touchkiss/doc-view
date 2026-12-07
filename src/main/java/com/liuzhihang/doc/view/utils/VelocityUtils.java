@@ -1,6 +1,6 @@
 package com.liuzhihang.doc.view.utils;
 
-import com.liuzhihang.doc.view.dto.DocViewData;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.VelocityEngine;
 import org.apache.velocity.runtime.RuntimeConstants;
@@ -33,7 +33,7 @@ public class VelocityUtils {
         engine.init(props);
     }
 
-    public static String convert(String template, DocViewData data) {
+    public static String convert(String template, DocumentTemplateModel data) {
 
 
         StringWriter writer = new StringWriter();
@@ -49,7 +49,7 @@ public class VelocityUtils {
     }
 
     /** Renders a template while allowing callers to report renderer failures. */
-    public static String render(String template, DocViewData data) {
+    public static String render(String template, DocumentTemplateModel data) {
         StringWriter writer = new StringWriter();
         VelocityContext velocityContext = new VelocityContext();
         velocityContext.put("DocView", data);

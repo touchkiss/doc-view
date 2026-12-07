@@ -6,7 +6,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiFile;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.utils.CurlHostUtils;
 import com.liuzhihang.doc.view.utils.GrpcCurlUtils;
 import com.liuzhihang.doc.view.utils.ProtoGrpcUtils;
@@ -40,7 +40,7 @@ public class ProtoGrpcCopyCurlAction extends AnAction {
         // Extract method signature
         String[] signature = ProtoGrpcUtils.extractMethodSignature(editor, psiFile);
         if (signature == null || signature.length != 4) {
-            DocViewNotification.notifyError(project, "Failed to extract gRPC method signature");
+            NotificationUtil.notifyError(project, "Failed to extract gRPC method signature");
             return;
         }
 
@@ -57,7 +57,7 @@ public class ProtoGrpcCopyCurlAction extends AnAction {
         // Build curl command, using the project-configured gRPC host
         String curl = GrpcCurlUtils.build(CurlHostUtils.grpcHost(project), serviceName, methodName, jsonBody);
         if (curl == null || curl.isBlank()) {
-            DocViewNotification.notifyError(project, "Failed to generate gRPC curl command");
+            NotificationUtil.notifyError(project, "Failed to generate gRPC curl command");
             return;
         }
 
@@ -66,7 +66,7 @@ public class ProtoGrpcCopyCurlAction extends AnAction {
         Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
         clipboard.setContents(clipboardText, clipboardText);
 
-        DocViewNotification.notifyInfo(project, "Copied gRPC cURL for " + methodName);
+        NotificationUtil.notifyInfo(project, "Copied gRPC cURL for " + methodName);
     }
 
     @Override

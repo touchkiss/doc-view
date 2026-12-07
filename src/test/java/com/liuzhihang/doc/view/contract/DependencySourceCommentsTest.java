@@ -16,9 +16,9 @@ import com.intellij.testFramework.IndexingTestUtil;
 import com.intellij.testFramework.PsiTestUtil;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.service.impl.DubboDocViewServiceImpl;
 import com.liuzhihang.doc.view.service.impl.SpringDocViewServiceImpl;
@@ -83,10 +83,10 @@ public final class DependencySourceCommentsTest extends LightJavaCodeInsightFixt
         installDependency(true);
         PsiClass controller = springController();
         PsiMethod method = controller.findMethodsByName("load", false)[0];
-        DocView spring = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, method);
+        CodeDocument spring = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, method);
         assertDocumentedModel(spring.getReqBody());
         assertDocumentedModel(spring.getRespBody());
-        assertTrue(DocViewData.markdownText(getProject(), spring).contains("外部数据"));
+        assertTrue(DocumentTemplateModel.markdownText(getProject(), spring).contains("外部数据"));
 
         PsiClass service = myFixture.addClass("""
                 package sourcecomments;
@@ -94,13 +94,13 @@ public final class DependencySourceCommentsTest extends LightJavaCodeInsightFixt
                     external.docs.ExternalModel<String> load(external.docs.ExternalModel<String> request);
                 }
                 """);
-        DocView dubbo = new DubboDocViewServiceImpl().buildClassMethodDoc(
+        CodeDocument dubbo = new DubboDocViewServiceImpl().buildClassMethodDoc(
                 service, service.findMethodsByName("load", false)[0]);
-        Body request = child(dubbo.getReqBody(), "request");
+        SchemaNode request = child(dubbo.getReqBody(), "request");
         assertEquals("外部数据", child(request, "data").getDesc());
         assertEquals("继承编号", child(request, "id").getDesc());
         assertDocumentedModel(dubbo.getRespBody());
-        assertTrue(DocViewData.markdownText(getProject(), dubbo).contains("继承编号"));
+        assertTrue(DocumentTemplateModel.markdownText(getProject(), dubbo).contains("继承编号"));
     }
 
     public void testMissingSourcesRetainAnnotationFallbackAndAttachingSourcesInvalidatesCachedBody() throws Exception {
@@ -111,7 +111,7 @@ public final class DependencySourceCommentsTest extends LightJavaCodeInsightFixt
         PsiClass controller = springController();
         PsiMethod method = controller.findMethodsByName("load", false)[0];
         SpringDocViewServiceImpl service = new SpringDocViewServiceImpl();
-        DocView withoutSources = service.buildClassMethodDoc(controller, method);
+        CodeDocument withoutSources = service.buildClassMethodDoc(controller, method);
         assertEquals("", child(withoutSources.getRespBody(), "data").getDesc());
         assertEquals("", child(service.buildClassMethodDoc(controller, method).getRespBody(), "data").getDesc());
 
@@ -123,7 +123,7 @@ public final class DependencySourceCommentsTest extends LightJavaCodeInsightFixt
         });
         IndexingTestUtil.waitUntilIndexesAreReady(getProject());
 
-        DocView withSources = service.buildClassMethodDoc(controller, method);
+        CodeDocument withSources = service.buildClassMethodDoc(controller, method);
         assertDocumentedModel(withSources.getReqBody());
         assertDocumentedModel(withSources.getRespBody());
     }
@@ -142,7 +142,7 @@ public final class DependencySourceCommentsTest extends LightJavaCodeInsightFixt
         assertEquals("本地描述", DocViewUtils.fieldDesc(field));
     }
 
-    private void assertDocumentedModel(Body body) {
+    private void assertDocumentedModel(SchemaNode body) {
         assertEquals("外部数据", child(body, "data").getDesc());
         assertEquals("String", child(body, "data").getType());
         assertEquals("2026-11", child(body, "data").getSince());
@@ -151,7 +151,7 @@ public final class DependencySourceCommentsTest extends LightJavaCodeInsightFixt
         assertEquals("内部字段", child(child(body, "nested"), "name").getDesc());
     }
 
-    private Body child(Body parent, String name) {
+    private SchemaNode child(SchemaNode parent, String name) {
         return parent.getChildList().stream().filter(body -> name.equals(body.getName()))
                 .findFirst().orElseThrow(() -> new AssertionError("Missing body field " + name));
     }

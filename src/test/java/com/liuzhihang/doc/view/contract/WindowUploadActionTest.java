@@ -11,7 +11,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.testFramework.DumbModeTestUtils;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.action.toolbar.window.WindowUploadAction;
-import com.liuzhihang.doc.view.data.DocViewDataKeys;
+import com.liuzhihang.doc.view.ui.DocViewDataKeys;
 import com.liuzhihang.doc.view.ui.window.RootNode;
 
 import javax.swing.JPanel;

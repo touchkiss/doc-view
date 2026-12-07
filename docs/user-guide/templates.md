@@ -28,7 +28,7 @@
 
 ## 模板生效范围
 
-基于 `DocViewData.markdownText()` 的预览、复制、导出以及 ShowDoc、YuQue 上传会使用当前接口对应的自定义模板。YApi 上传由本分支的 `YapiSaveFactory` 组装请求字段和返回结构，描述正文使用 `buildDesc()` 生成的固定 Markdown（含 JSON5 与 cURL），不调用 `DocViewData.markdownText()`；改这里的模板不会改变 YApi 上传布局。
+基于 `DocumentTemplateModel.markdownText()` 的预览、复制、导出以及 ShowDoc、YuQue 上传会使用当前接口对应的自定义模板。YApi 上传由本分支的 `YapiSaveFactory` 组装请求字段和返回结构，描述正文使用 `buildDesc()` 生成的固定 Markdown（含 JSON5 与 cURL），不调用 `DocumentTemplateModel.markdownText()`；改这里的模板不会改变 YApi 上传布局。
 
 ## 第一次修改模板
 

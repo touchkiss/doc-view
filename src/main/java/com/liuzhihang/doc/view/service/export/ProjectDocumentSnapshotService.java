@@ -15,13 +15,13 @@ import com.intellij.psi.PsiType;
 import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.search.searches.AllClassesSearch;
 import com.liuzhihang.doc.view.config.Settings;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.render.DocumentMarkdownRenderer;
 import com.liuzhihang.doc.view.service.DocViewService;
 import com.liuzhihang.doc.view.utils.DocViewUtils;
 import com.liuzhihang.doc.view.utils.DubboPsiUtils;
 import com.liuzhihang.doc.view.utils.FeignPsiUtil;
-import com.liuzhihang.doc.view.utils.SpringPsiUtils;
+import com.liuzhihang.doc.view.service.spring.SpringEndpoints;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -107,7 +107,7 @@ public final class ProjectDocumentSnapshotService {
                         continue;
                     }
 
-                    DocView docView = DocViewService.getInstance(project, psiClass)
+                    CodeDocument docView = DocViewService.getInstance(project, psiClass)
                             .buildClassMethodDoc(psiClass, psiMethod);
                     String markdown = DocumentMarkdownRenderer.render(project, docView);
                     ProjectDocumentPage page = new ProjectDocumentPage(identity, candidate.framework(), markdown);
@@ -143,7 +143,7 @@ public final class ProjectDocumentSnapshotService {
                 return true;
             });
         }
-        for (PsiClass psiClass : SpringPsiUtils.findDocViewFromModule(module)) {
+        for (PsiClass psiClass : SpringEndpoints.findControllers(module)) {
             indicator.checkCanceled();
             addCandidate(candidates, psiClass, "SPRING");
         }

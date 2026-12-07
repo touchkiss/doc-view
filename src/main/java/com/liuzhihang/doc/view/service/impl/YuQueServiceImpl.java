@@ -7,14 +7,14 @@ import com.intellij.openapi.project.Project;
 import com.liuzhihang.doc.view.DocViewBundle;
 import com.liuzhihang.doc.view.ui.settings.YuQueSettingsConfigurable;
 import com.liuzhihang.doc.view.config.YuQueSettings;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.render.DocumentMarkdownRenderer;
 import com.liuzhihang.doc.view.integration.YuQueFacadeService;
 import com.liuzhihang.doc.view.integration.dto.YuQueCreate;
 import com.liuzhihang.doc.view.integration.dto.YuQueResponse;
 import com.liuzhihang.doc.view.integration.dto.YuQueUpdate;
 import com.liuzhihang.doc.view.integration.impl.YuQueFacadeServiceImpl;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.service.DocViewUploadService;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
@@ -44,7 +44,7 @@ public final class YuQueServiceImpl implements DocViewUploadService {
     }
 
     @Override
-    public void doUpload(@NotNull Project project, @NotNull DocView docView) {
+    public void doUpload(@NotNull Project project, @NotNull CodeDocument docView) {
 
         try {
             UploadInteraction.checkCanceled(project);
@@ -82,11 +82,11 @@ public final class YuQueServiceImpl implements DocViewUploadService {
 
             String yuQueDocUrl = settings.getUrl() + "/" + settings.getNamespace() + "/" + yuQueResponse.getData().getSlug();
             UploadInteraction.checkCanceled(project);
-            DocViewNotification.uploadSuccess(project, DocViewBundle.message("platform.name.yuque"), yuQueDocUrl);
+            NotificationUtil.uploadSuccess(project, DocViewBundle.message("platform.name.yuque"), yuQueDocUrl);
         } catch (ProcessCanceledException exception) {
             throw exception;
         } catch (Exception _) {
-            DocViewNotification.notifyError(project, DocViewBundle.message("notify.yuque.upload.error"));
+            NotificationUtil.notifyError(project, DocViewBundle.message("notify.yuque.upload.error"));
         }
     }
 }

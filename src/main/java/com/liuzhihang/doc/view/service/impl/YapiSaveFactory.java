@@ -4,11 +4,11 @@ import com.google.gson.Gson;
 import com.intellij.psi.CommonClassNames;
 import com.liuzhihang.doc.view.config.YApiSettings;
 import com.liuzhihang.doc.view.constant.FieldTypeConstant;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.Header;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.RequestHeader;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import com.liuzhihang.doc.view.integration.dto.YApiCat;
 import com.liuzhihang.doc.view.integration.dto.YApiHeader;
@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 public final class YapiSaveFactory {
 
     public YapiSave create(@NotNull YApiSettings settings, @NotNull YApiCat category,
-                           @NotNull DocView docView) {
+                           @NotNull CodeDocument docView) {
         YapiSave save = new YapiSave();
         save.setYapiUrl(settings.getUrl());
         save.setToken(settings.getToken());
@@ -65,11 +65,11 @@ public final class YapiSaveFactory {
     }
 
     @NotNull
-    private String buildDesc(DocView docView) {
-        DocViewData docViewData = docView.getPsiClass() == null ? null : new DocViewData(docView);
-        String requestJson5 = docViewData == null ? null : docViewData.getRequestJson5();
-        String responseJson5 = docViewData == null ? null : docViewData.getResponseJson5();
-        String curlMarkdown = docView.getPsiClass() == null ? "" : DocViewData.curlMarkdown(docView);
+    private String buildDesc(CodeDocument docView) {
+        DocumentTemplateModel templateModel = docView.getPsiClass() == null ? null : new DocumentTemplateModel(docView);
+        String requestJson5 = templateModel == null ? null : templateModel.getRequestJson5();
+        String responseJson5 = templateModel == null ? null : templateModel.getResponseJson5();
+        String curlMarkdown = docView.getPsiClass() == null ? "" : DocumentTemplateModel.curlMarkdown(docView);
         return "**接口名称:**\n\n" + docView.getName() + "\n\n"
                 + "**接口描述:**\n\n" + docView.getDesc() + "\n\n"
                 + "**请求示例:**\n\n```" + docView.getContentType() + "\n"
@@ -79,7 +79,7 @@ public final class YapiSaveFactory {
                 + "**curl example:**\n\n" + curlMarkdown;
     }
 
-    private String buildJsonSchema(List<Body> bodyList) {
+    private String buildJsonSchema(List<SchemaNode> bodyList) {
         List<String> requiredList = new LinkedList<>();
         Map<String, Object> properties = new LinkedHashMap<>();
         buildProperties(requiredList, properties, bodyList);
@@ -92,8 +92,8 @@ public final class YapiSaveFactory {
         return new Gson().toJson(schema);
     }
 
-    private void buildProperties(List<String> requiredList, Map<String, Object> properties, List<Body> bodyList) {
-        for (Body body : bodyList) {
+    private void buildProperties(List<String> requiredList, Map<String, Object> properties, List<SchemaNode> bodyList) {
+        for (SchemaNode body : bodyList) {
             // Synthetic containers are parser structure, never user-defined JSON property names.
             // Real fields named element/key/value have no synthetic marker and remain untouched.
             if (body.isSyntheticContainerNode()) {
@@ -107,7 +107,7 @@ public final class YapiSaveFactory {
         }
     }
 
-    private Map<String, Object> buildValueSchema(@NotNull Body body) {
+    private Map<String, Object> buildValueSchema(@NotNull SchemaNode body) {
         Map<String, Object> schema = new LinkedHashMap<>();
         String schemaType = toYapiSchemaType(body);
         schema.put("type", schemaType);
@@ -117,7 +117,7 @@ public final class YapiSaveFactory {
         } else if ("object".equals(schemaType) && isMapBody(body)) {
             // A Java Map has dynamic keys; its synthetic key/value nodes describe the generic
             // types, rather than literal JSON fields. Preserve real key/value fields in each value.
-            Body value = schemaValueBody(body, syntheticChild(body, "value"), mapValueType(body.getType()));
+            SchemaNode value = schemaValueBody(body, syntheticChild(body, "value"), mapValueType(body.getType()));
             schema.put("additionalProperties", buildValueSchema(value));
         } else if ("object".equals(schemaType)) {
             List<String> required = new LinkedList<>();
@@ -131,7 +131,7 @@ public final class YapiSaveFactory {
         return schema;
     }
 
-    private static String toYapiSchemaType(@NotNull Body body) {
+    private static String toYapiSchemaType(@NotNull SchemaNode body) {
         if (body.isCollection() || isCollectionType(body.getType())) {
             return "array";
         }
@@ -158,9 +158,9 @@ public final class YapiSaveFactory {
         return "object";
     }
 
-    private Map<String, Object> buildArrayItemsSchema(@NotNull Body body) {
-        Body element = syntheticChild(body, "element");
-        Body item = schemaValueBody(body, element, extractCollectionItemType(body.getType()));
+    private Map<String, Object> buildArrayItemsSchema(@NotNull SchemaNode body) {
+        SchemaNode element = syntheticChild(body, "element");
+        SchemaNode item = schemaValueBody(body, element, extractCollectionItemType(body.getType()));
         // Older/flat parser paths already hold item fields directly. Only unwrap marked nodes.
         if (element == null) {
             item.setChildList(body.getChildList());
@@ -168,12 +168,12 @@ public final class YapiSaveFactory {
         return buildValueSchema(item);
     }
 
-    private static Body schemaValueBody(Body container, Body synthetic, String declaredType) {
+    private static SchemaNode schemaValueBody(SchemaNode container, SchemaNode synthetic, String declaredType) {
         String type = declaredType;
         if (StringUtils.isBlank(type)) {
             type = synthetic == null ? "Object" : synthetic.getType();
         }
-        Body value = new Body();
+        SchemaNode value = new SchemaNode();
         value.setType(type);
         value.setDescription(container.getDescription());
         value.setExample(container.getExample());
@@ -190,8 +190,8 @@ public final class YapiSaveFactory {
         return value;
     }
 
-    private static Body syntheticChild(Body body, String name) {
-        for (Body child : body.getChildList()) {
+    private static SchemaNode syntheticChild(SchemaNode body, String name) {
+        for (SchemaNode child : body.getChildList()) {
             if (child.isSyntheticContainerNode() && name.equals(child.getName())) {
                 return child;
             }
@@ -199,7 +199,7 @@ public final class YapiSaveFactory {
         return null;
     }
 
-    private static boolean isMapBody(Body body) {
+    private static boolean isMapBody(SchemaNode body) {
         return isMapType(body.getType()) || body.isMap()
                 || syntheticChild(body, "key") != null || syntheticChild(body, "value") != null;
     }
@@ -277,7 +277,7 @@ public final class YapiSaveFactory {
         return result;
     }
 
-    private List<YApiQuery> buildReqQuery(List<Param> paramList) {
+    private List<YApiQuery> buildReqQuery(List<RequestParameter> paramList) {
         if (CollectionUtils.isEmpty(paramList)) {
             return new ArrayList<>();
         }
@@ -292,7 +292,7 @@ public final class YapiSaveFactory {
         }).collect(Collectors.toList());
     }
 
-    private List<YApiHeader> buildReqHeaders(List<Header> headerList) {
+    private List<YApiHeader> buildReqHeaders(List<RequestHeader> headerList) {
         if (CollectionUtils.isEmpty(headerList)) {
             return new ArrayList<>();
         }

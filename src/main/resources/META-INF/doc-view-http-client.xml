@@ -1,12 +1,13 @@
 <idea-plugin>
     <depends>com.intellij.modules.json</depends>
     <depends>org.intellij.intelliLang</depends>
+    <depends optional="true" config-file="doc-view-spring-http.xml">com.intellij.spring.mvc</depends>
     <extensions defaultExtensionNs="com.intellij">
-        <multiHostInjector implementation="com.liuzhihang.doc.view.httpclient.idea.Json5BodyInjector" order="first"/>
-        <applicationService serviceImplementation="com.liuzhihang.doc.view.httpclient.idea.RuntimeInstaller"/>
-        <postStartupActivity implementation="com.liuzhihang.doc.view.httpclient.idea.ProjectStartup"/>
+        <multiHostInjector implementation="com.liuzhihang.doc.view.integration.intellij.httpclient.Json5BodyInjector" order="first"/>
+        <applicationService serviceImplementation="com.liuzhihang.doc.view.integration.intellij.httpclient.RuntimeInstaller"/>
+        <postStartupActivity implementation="com.liuzhihang.doc.view.integration.intellij.httpclient.ProjectStartup"/>
     </extensions>
     <actions>
-        <action id="HTTPClientConvertToCurlAndCopy" class="com.liuzhihang.doc.view.httpclient.idea.Json5CopyAsCurlAction" overrides="true"/>
+        <action id="HTTPClientConvertToCurlAndCopy" class="com.liuzhihang.doc.view.integration.intellij.httpclient.Json5CopyAsCurlAction" overrides="true"/>
     </actions>
 </idea-plugin>

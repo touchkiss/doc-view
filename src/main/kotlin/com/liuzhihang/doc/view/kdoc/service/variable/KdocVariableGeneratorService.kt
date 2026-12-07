@@ -1,16 +1,17 @@
 package com.liuzhihang.doc.view.kdoc.service.variable
 
-import java.util.function.Supplier
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.psi.PsiElement
+import com.liuzhihang.doc.view.service.generator.CommonCommentVariables
+import com.liuzhihang.doc.view.service.generator.VariableGenerator
 import com.liuzhihang.doc.view.config.EasyDocConfig
 import com.liuzhihang.doc.view.config.EasyDocConfig.VariableType
-import com.liuzhihang.doc.view.javadoc.service.variable.VariableGenerator
 import com.liuzhihang.doc.view.kdoc.service.variable.impl.*
 import groovy.lang.Binding
 import groovy.lang.GroovyShell
-import org.apache.commons.lang3.StringUtils
+import java.util.function.Supplier
 import java.util.regex.Pattern
+import org.apache.commons.lang3.StringUtils
 
 /**
  * 变量生成器服务
@@ -25,15 +26,15 @@ class KdocVariableGeneratorService {
      * 变量生成器映射
      */
     private val variableGeneratorMap: Map<String, VariableGenerator> = mapOf(
-        "author" to AuthorKdocVariableGenerator(),
-        "date" to DateKdocVariableGenerator(),
+        "author" to CommonCommentVariables.KDOC_AUTHOR,
+        "date" to CommonCommentVariables.KDOC_DATE,
         "doc" to DocKdocVariableGenerator(),
         "params" to ParamsKdocVariableGenerator(),
         "return" to ReturnKdocVariableGenerator(),
         "see" to SeeKdocVariableGenerator(),
-        "since" to SinceKdocVariableGenerator(),
+        "since" to CommonCommentVariables.DEFAULT_VERSION,
         "constructor" to ConstructorKdocVariableGenerator(),
-        "version" to VersionKdocVariableGenerator()
+        "version" to CommonCommentVariables.DEFAULT_VERSION
     )
 
     /**
@@ -84,7 +85,7 @@ class KdocVariableGeneratorService {
     ): String {
         var value: EasyDocConfig.CustomValue? = null
         for (entry in customValueMap) {
-            if (StringUtils.equalsIgnoreCase(placeholder, entry.key)) {
+            if (placeholder.equals(entry.key, ignoreCase = true)) {
                 value = entry.value
             }
         }

@@ -8,7 +8,7 @@ import com.intellij.psi.PsiMethod;
 import com.intellij.ui.treeStructure.SimpleNode;
 import com.intellij.ui.treeStructure.SimpleTree;
 import com.intellij.ui.SimpleTextAttributes;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.service.DocViewService;
 import com.liuzhihang.doc.view.utils.CustomFileUtils;
 import com.liuzhihang.doc.view.utils.DocViewUtils;
@@ -76,7 +76,7 @@ public class MethodNode extends DocViewNode {
     }
 
     @Override
-    public List<DocView> docViewList() {
+    public List<CodeDocument> docViewList() {
         DocViewService service = DocViewService.getInstance(psiClass.getProject(), psiClass);
         return Collections.singletonList(service.buildClassMethodDoc(psiClass, psiMethod));
 

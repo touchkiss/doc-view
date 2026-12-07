@@ -1,8 +1,9 @@
 package com.liuzhihang.doc.view.service.gpt;
 
 import com.alibaba.fastjson2.JSON;
-import com.liuzhihang.doc.view.common.Consts;
+import com.liuzhihang.doc.view.constant.TranslationConstant;
 import com.liuzhihang.doc.view.config.EasyDocConfig;
+import com.liuzhihang.doc.view.exception.ModelRequestException;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.Test;
 
@@ -37,7 +38,7 @@ public class OpenAiCommentGenerationTest {
             config.setOpenAiApiUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/v1/chat/completions/");
             var gpt = new GptService();
             gpt.init(config);
-            assertEquals("/** 查询明细。 */", gpt.requestComment(new GptService.CommentInput(Consts.OPENAI_GPT, "demo")));
+            assertEquals("/** 查询明细。 */", gpt.requestComment(new GptService.CommentInput(TranslationConstant.OPENAI_GPT, "demo")));
             assertEquals("/v1/chat/completions", requestPath.get());
             assertNull(auth.get());
         } finally {
@@ -60,7 +61,7 @@ public class OpenAiCommentGenerationTest {
             config.setOpenAiApiUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/v1");
             var service = new GptService();
             service.init(config);
-            var failure = assertThrows(ModelRequestException.class, () -> service.chat(Consts.OPENAI_GPT, "demo"));
+            var failure = assertThrows(ModelRequestException.class, () -> service.chat(TranslationConstant.OPENAI_GPT, "demo"));
             assertTrue(failure.getMessage().contains("HTTP 401"));
             assertFalse(failure.getMessage().contains("private server detail"));
         } finally {

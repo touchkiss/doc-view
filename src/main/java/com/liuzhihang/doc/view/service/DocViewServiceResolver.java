@@ -13,7 +13,7 @@ import com.liuzhihang.doc.view.utils.DubboPsiUtils;
 import com.liuzhihang.doc.view.utils.FeignPsiUtil;
 import com.liuzhihang.doc.view.utils.PojoUtils;
 import com.liuzhihang.doc.view.utils.ProtoUtils;
-import com.liuzhihang.doc.view.utils.SpringPsiUtils;
+import com.liuzhihang.doc.view.service.spring.SpringEndpoints;
 import org.jetbrains.annotations.NotNull;
 
 /** Selects a registered parser in framework precedence order. */
@@ -38,7 +38,7 @@ final class DocViewServiceResolver {
         if (DubboPsiUtils.isDubboClass(targetClass)) {
             return DubboDocViewServiceImpl.class;
         }
-        if (SpringPsiUtils.isSpringClass(targetClass)) {
+        if (SpringEndpoints.isController(targetClass)) {
             return SpringDocViewServiceImpl.class;
         }
         if (targetClass.isRecord() || PojoUtils.isPojoClass(targetClass)) {

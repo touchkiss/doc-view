@@ -1,7 +1,7 @@
 package com.liuzhihang.doc.view.kdoc.service
 
 import com.intellij.psi.PsiElement
-import com.liuzhihang.doc.view.javadoc.service.generator.JavaDocGenerator
+import com.liuzhihang.doc.view.service.generator.DeferredDocGenerator
 import java.util.function.Supplier
 import com.liuzhihang.doc.view.kdoc.service.generator.impl.KtClassDocGenerator
 import com.liuzhihang.doc.view.kdoc.service.generator.impl.KtNamedFunctionDocGenerator
@@ -36,7 +36,7 @@ class KdocGeneratorServiceImpl : DocGeneratorService {
     override fun generate(psiElement: PsiElement): String = prepare(psiElement).get()
 
     fun prepare(psiElement: PsiElement): Supplier<String> {
-        val generator: JavaDocGenerator = docGeneratorMap[psiElement::class] ?: return Supplier { "" }
+        val generator: DeferredDocGenerator = docGeneratorMap[psiElement::class] ?: return Supplier { "" }
         val prepared = generator.prepare(psiElement)
         return Supplier {
             prepared.get().lineSequence()

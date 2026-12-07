@@ -7,7 +7,7 @@ import com.alibaba.fastjson2.JSONObject;
 
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.psi.PsiElement;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
+import com.liuzhihang.doc.view.utils.HttpUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -37,7 +37,7 @@ public class GoogleTranslator extends AbstractTranslator {
     private String translate(String url, String text) {
         String json = null;
         try {
-            json = HttpUtil.get(String.format(url, HttpUtil.encode(text), getConfig().getGoogleKey()),
+            json = HttpUtils.getTranslation(String.format(url, HttpUtils.encode(text), getConfig().getGoogleKey()),
                 getConfig().getTimeout());
             JSONObject response = JSON.parseObject(json);
             return Objects.requireNonNull(response).getJSONObject("data").getJSONArray("translations")

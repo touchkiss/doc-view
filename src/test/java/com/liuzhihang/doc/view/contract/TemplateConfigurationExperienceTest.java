@@ -18,9 +18,9 @@ import com.liuzhihang.doc.view.DocViewBundle;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.config.TemplateSettings;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
-import com.liuzhihang.doc.view.ui.TemplatePreviewCoordinator;
-import com.liuzhihang.doc.view.ui.TemplatePreviewRenderer;
-import com.liuzhihang.doc.view.ui.TemplateSettingForm;
+import com.liuzhihang.doc.view.ui.settings.TemplatePreviewCoordinator;
+import com.liuzhihang.doc.view.ui.settings.TemplatePreviewRenderer;
+import com.liuzhihang.doc.view.ui.settings.TemplateSettingForm;
 
 import javax.swing.JButton;
 import javax.swing.JCheckBox;

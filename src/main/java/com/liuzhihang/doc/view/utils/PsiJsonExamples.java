@@ -95,7 +95,7 @@ final class PsiJsonExamples {
                     parseProtoFieldType = true;
                 }
             }
-            Object defaultValue = field == null ? null : SpringPsiUtils.getDefaultValue(field, type);
+            Object defaultValue = field == null ? null : PsiConstantUtils.initializerValue(field, type);
             if (!parseProtoFieldType) {
                 // 如果是泛型, 且泛型字段是当前字段, 将当前字段类型替换为泛型类型
                 type = projection.memberType(member, type, genericMap);

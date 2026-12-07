@@ -9,7 +9,7 @@ import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiField;
 import com.intellij.psi.PsiMethod;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
+import com.liuzhihang.doc.view.utils.HttpUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -43,14 +43,14 @@ public class CustomTranslator extends AbstractTranslator {
         }
         String json = null;
         String url = getConfig().getCustomUrl().replace("{from}", from).replace("{to}", to)
-            .replace("{query}", HttpUtil.encode(query)).replace("{type}", type);
+            .replace("{query}", HttpUtils.encode(query)).replace("{type}", type);
         try {
             if ("POST".equalsIgnoreCase(getConfig().getCustomHttpMethod())) {
                 String body = JSON.toJSONString(ImmutableMap.of(
                     "from", from, "to", to, "query", query, "type", type));
-                json = HttpUtil.postJson(url, null, body, getConfig().getTimeout());
+                json = HttpUtils.postTranslationJson(url, null, body, getConfig().getTimeout());
             } else {
-                json = HttpUtil.get(url, getConfig().getTimeout());
+                json = HttpUtils.getTranslation(url, getConfig().getTimeout());
             }
             JSONObject response = JSON.parseObject(json);
             if (response == null || response.getInteger("code") != 0) {

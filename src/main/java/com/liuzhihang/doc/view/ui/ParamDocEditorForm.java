@@ -28,11 +28,11 @@ import com.intellij.util.ui.JBUI;
 import com.liuzhihang.doc.view.DocViewBundle;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.ui.settings.SettingsConfigurable;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.DocViewParamData;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.service.SourceDescriptionService;
-import com.liuzhihang.doc.view.service.gpt.ModelRequestException;
+import com.liuzhihang.doc.view.exception.ModelRequestException;
 import com.liuzhihang.doc.view.ui.treeview.ParamTreeTableView;
 import com.liuzhihang.doc.view.utils.DocViewBackgroundTasks;
 import com.liuzhihang.doc.view.utils.GsonFormatUtil;
@@ -72,7 +72,7 @@ public class ParamDocEditorForm {
 
     private ParamTreeTableView tableView;
     private DocEditorFields fields = new DocEditorFields(List.of(), Map.of());
-    private final Set<DocViewParamData> generatingRows = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Set<DocumentParameterRow> generatingRows = Collections.newSetFromMap(new IdentityHashMap<>());
     private long markdownCopyRequest;
 
     private JPanel rootPanel;
@@ -235,10 +235,10 @@ public class ParamDocEditorForm {
                             StringSelection selection = new StringSelection(format);
                             Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
                             clipboard.setContents(selection, selection);
-                            DocViewNotification.notifyInfo(project, DocViewBundle.message("param.copy.success", psiClass.getName()));
+                            NotificationUtil.notifyInfo(project, DocViewBundle.message("param.copy.success", psiClass.getName()));
                             popup.cancel();
                         },
-                        throwable -> DocViewNotification.notifyError(project, throwable.getMessage())
+                        throwable -> NotificationUtil.notifyError(project, throwable.getMessage())
                 );
             }
         });
@@ -290,23 +290,23 @@ public class ParamDocEditorForm {
                 }
 
                 // Capture editable values on EDT; rendering must not retain or dereference PSI.
-                List<DocViewParamData> snapshot = DocEditorFields.snapshotParamData(fields.data());
+                List<DocumentParameterRow> snapshot = DocEditorFields.snapshotParamData(fields.data());
                 boolean separate = Boolean.TRUE.equals(Settings.getInstance(project).getSeparateParam());
                 long request = ++markdownCopyRequest;
                 DocViewBackgroundTasks.runReadTask(project,
                         DocViewBundle.message("task.docview.markdown"), true,
-                        indicator -> DocViewData.bodyMarkdown(snapshot, separate),
+                        indicator -> DocumentTemplateModel.bodyMarkdown(snapshot, separate),
                         markdown -> {
                             if (request != markdownCopyRequest || !isMarkdownCopyAvailable() || markdown.isBlank()) {
                                 return;
                             }
                             CopyPasteManager.getInstance().setContents(new StringSelection(markdown));
-                            DocViewNotification.notifyInfo(project, DocViewBundle.message("notify.copy.success", entityName));
+                            NotificationUtil.notifyInfo(project, DocViewBundle.message("notify.copy.success", entityName));
                             popup.cancel();
                         },
                         throwable -> {
                             if (request == markdownCopyRequest && isMarkdownCopyAvailable()) {
-                                DocViewNotification.notifyError(project, throwable.getMessage());
+                                NotificationUtil.notifyError(project, throwable.getMessage());
                             }
                         });
             }
@@ -344,7 +344,7 @@ public class ParamDocEditorForm {
                 true,
                 indicator -> DocEditorFields.read(psiClass),
                 this::applyParamTable,
-                throwable -> DocViewNotification.notifyError(project, throwable.getMessage())
+                throwable -> NotificationUtil.notifyError(project, throwable.getMessage())
         );
     }
 
@@ -367,7 +367,7 @@ public class ParamDocEditorForm {
         PsiElement field = initialField != null ? initialField.getElement() : null;
         if (field != null) {
             for (int row = 0; row < tableView.getRowCount(); row++) {
-                var data = (DocViewParamData) tableView.getValueAt(row, ParamTreeTableView.ACTIONS_COLUMN);
+                var data = (DocumentParameterRow) tableView.getValueAt(row, ParamTreeTableView.ACTIONS_COLUMN);
                 if (Objects.equals(field, data.getPsiElement())) {
                     tableView.setRowSelectionInterval(row, row);
                     tableView.scrollRectToVisible(tableView.getCellRect(row, 0, true));
@@ -404,7 +404,7 @@ public class ParamDocEditorForm {
             return candidates;
         });
         if (rows.isEmpty()) {
-            DocViewNotification.notifyInfo(project, "当前类没有可写的 Java 源码注释。");
+            NotificationUtil.notifyInfo(project, "当前类没有可写的 Java 源码注释。");
             return;
         }
         ++markdownCopyRequest;
@@ -426,7 +426,7 @@ public class ParamDocEditorForm {
         }
     }
 
-    private Consumer<String> beginDescriptionEdit(DocViewParamData row) {
+    private Consumer<String> beginDescriptionEdit(DocumentParameterRow row) {
         var target = fields.targets().get(row);
         if (target == null) {
             // Rows without a source declaration remain editable for Markdown.
@@ -451,13 +451,13 @@ public class ParamDocEditorForm {
         return ReadAction.computeBlocking(() -> SourceDescriptionService.capture(target));
     }
 
-    private void writeRow(DocViewParamData row, SourceDescriptionService.Draft draft, String description) {
+    private void writeRow(DocumentParameterRow row, SourceDescriptionService.Draft draft, String description) {
         if (project.isDisposed() || isPopupDisposed()) {
             return;
         }
         PsiDocumentManager.getInstance(project).commitAllDocuments();
         if (draft == null || !SourceDescriptionService.apply(draft, description)) {
-            DocViewNotification.notifyError(project, "源码已更改或不可写，请重新编辑后再试。");
+            NotificationUtil.notifyError(project, "源码已更改或不可写，请重新编辑后再试。");
             return;
         }
         ++markdownCopyRequest;
@@ -465,7 +465,7 @@ public class ParamDocEditorForm {
         tableView.repaint();
     }
 
-    private void regenerateRow(DocViewParamData row) {
+    private void regenerateRow(DocumentParameterRow row) {
         var target = fields.targets().get(row);
         if (target == null || generatingRows.contains(row)) {
             return;
@@ -473,7 +473,7 @@ public class ParamDocEditorForm {
         var draft = captureRow(target);
         var generation = draft == null ? null : ReadAction.computeBlocking(() -> SourceDescriptionService.prepareGeneration(draft, ""));
         if (generation == null) {
-            DocViewNotification.notifyError(project, "源码已更改或不可写，请重新生成。");
+            NotificationUtil.notifyError(project, "源码已更改或不可写，请重新生成。");
             return;
         }
         generatingRows.add(row);
@@ -491,7 +491,7 @@ public class ParamDocEditorForm {
             @Override
             public void onSuccess() {
                 if (generated == null || generated.isBlank()) {
-                    DocViewNotification.notifyInfo(project, "没有生成字段说明。");
+                    NotificationUtil.notifyInfo(project, "没有生成字段说明。");
                 } else {
                     writeRow(row, draft, generated);
                 }
@@ -499,7 +499,7 @@ public class ParamDocEditorForm {
 
             @Override
             public void onThrowable(@NotNull Throwable error) {
-                DocViewNotification.notifyError(project, error instanceof ModelRequestException
+                NotificationUtil.notifyError(project, error instanceof ModelRequestException
                         ? error.getMessage() : "生成字段说明失败，请检查生成设置。");
             }
 
@@ -511,14 +511,14 @@ public class ParamDocEditorForm {
         }.queue();
     }
 
-    private static String editedDescription(DocViewParamData row, SourceDescriptionService.Target target) {
+    private static String editedDescription(DocumentParameterRow row, SourceDescriptionService.Target target) {
         String source = row.getDescription().editableText();
         return Objects.equals(source, target.description().sourceComment()) ? null : source;
     }
 
-    private void convertToTreeNode(DefaultMutableTreeNode root, List<DocViewParamData> paramDataList) {
+    private void convertToTreeNode(DefaultMutableTreeNode root, List<DocumentParameterRow> paramDataList) {
 
-        for (DocViewParamData data : paramDataList) {
+        for (DocumentParameterRow data : paramDataList) {
             DefaultMutableTreeNode node = new DefaultMutableTreeNode(data);
             root.add(node);
 

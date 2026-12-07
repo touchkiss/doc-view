@@ -2,10 +2,10 @@ package com.liuzhihang.doc.view.kdoc.service.generator.impl
 
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.psi.PsiElement
-import com.liuzhihang.doc.view.common.util.VcsUtil
+import com.liuzhihang.doc.view.utils.VcsUtil
 import com.liuzhihang.doc.view.config.EasyDocConfig
 import com.liuzhihang.doc.view.config.EasyDocConfigComponent
-import com.liuzhihang.doc.view.javadoc.service.generator.JavaDocGenerator
+import com.liuzhihang.doc.view.service.generator.DeferredDocGenerator
 import java.util.function.Supplier
 import com.liuzhihang.doc.view.kdoc.service.variable.KdocVariableGeneratorService
 import org.apache.commons.lang3.BooleanUtils
@@ -18,8 +18,8 @@ import org.jetbrains.kotlin.psi.KtProperty
  * @author wangchao
  * @date 2019/11/12
  */
-class KtPropertyDocGenerator : JavaDocGenerator {
-    private val config: EasyDocConfig = ApplicationManager.getApplication().getService(EasyDocConfigComponent::class.java).state!!
+class KtPropertyDocGenerator : DeferredDocGenerator {
+    private val config: EasyDocConfig = EasyDocConfigComponent.currentSettings()
     private val kdocVariableGeneratorService = ApplicationManager.getApplication().getService(KdocVariableGeneratorService::class.java)
     override fun prepare(psiElement: PsiElement): Supplier<String> {
         if (psiElement !is KtProperty) {

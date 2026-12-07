@@ -4,12 +4,12 @@ import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.progress.ProcessCanceledException;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.enums.UploadPlatform;
 import com.liuzhihang.doc.view.service.impl.ShowDocServiceImpl;
 import com.liuzhihang.doc.view.service.impl.YApiServiceImpl;
 import com.liuzhihang.doc.view.service.impl.YuQueServiceImpl;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.utils.DocViewBackgroundTasks;
 import org.jetbrains.annotations.NotNull;
 
@@ -29,7 +29,7 @@ public interface DocViewUploadService {
         };
     }
 
-    default void upload(@NotNull Project project, @NotNull List<DocView> docViewList) {
+    default void upload(@NotNull Project project, @NotNull List<CodeDocument> docViewList) {
         DocViewBackgroundTasks.runTask(project, DocViewBundle.message("task.docview.upload"), true, indicator -> {
             if (project.isDisposed()) {
                 throw new ProcessCanceledException();
@@ -37,21 +37,21 @@ public interface DocViewUploadService {
             if (!checkSettings(project)) {
                 return;
             }
-            for (DocView docView : docViewList) {
+            for (CodeDocument docView : docViewList) {
                 indicator.checkCanceled();
                 if (project.isDisposed()) {
                     throw new ProcessCanceledException();
                 }
                 doUpload(project, docView);
             }
-        }, throwable -> DocViewNotification.notifyError(project, DocViewBundle.message("notify.integration.upload.error")));
+        }, throwable -> NotificationUtil.notifyError(project, DocViewBundle.message("notify.integration.upload.error")));
     }
 
-    default void upload(@NotNull Project project, @NotNull DocView docView) {
+    default void upload(@NotNull Project project, @NotNull CodeDocument docView) {
         upload(project, List.of(docView));
     }
 
     boolean checkSettings(@NotNull Project project);
 
-    void doUpload(@NotNull Project project, @NotNull DocView docView);
+    void doUpload(@NotNull Project project, @NotNull CodeDocument docView);
 }

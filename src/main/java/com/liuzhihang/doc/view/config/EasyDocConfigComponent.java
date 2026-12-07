@@ -3,11 +3,12 @@ package com.liuzhihang.doc.view.config;
 import java.util.Objects;
 
 import com.google.common.collect.Maps;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.components.PersistentStateComponent;
 import com.intellij.openapi.components.State;
 import com.intellij.openapi.components.Storage;
 import com.intellij.util.xmlb.XmlSerializerUtil;
-import com.liuzhihang.doc.view.common.Consts;
+import com.liuzhihang.doc.view.constant.TranslationConstant;
 import com.liuzhihang.doc.view.config.EasyDocConfig.TemplateConfig;
 import org.jetbrains.annotations.NotNull;
 
@@ -31,20 +32,24 @@ public class EasyDocConfigComponent implements PersistentStateComponent<EasyDocC
         return config;
     }
 
+    public static EasyDocConfig currentSettings() {
+        return ApplicationManager.getApplication().getService(EasyDocConfigComponent.class).getState();
+    }
+
     static EasyDocConfig createDefaultConfig() {
         EasyDocConfig config = new EasyDocConfig();
         config.setAuthor(System.getProperty("user.name"));
         config.setKdocAuthor(System.getProperty("user.name"));
-        config.setDateFormat(Consts.DEFAULT_DATE_FORMAT);
+        config.setDateFormat(EasyDocConfig.DEFAULT_DATE_FORMAT);
         config.setDocPriority(EasyDocConfig.DOC_FIRST);
-        config.setKdocDateFormat(Consts.DEFAULT_DATE_FORMAT);
+        config.setKdocDateFormat(EasyDocConfig.DEFAULT_DATE_FORMAT);
         config.setSimpleFieldDoc(true);
         config.setKdocSimpleFieldDoc(true);
         config.setKdocParamType(EasyDocConfig.LINK_PARAM_TYPE);
         config.setMethodReturnType(EasyDocConfig.LINK_RETURN_TYPE);
         config.setWordMap(Maps.newTreeMap());
         config.setProjectWordMap(Maps.newTreeMap());
-        config.setTranslator(Consts.LOCAL_DICTIONARY);
+        config.setTranslator(TranslationConstant.LOCAL_DICTIONARY);
         config.setTimeout(EasyDocConfig.DEFAULT_TIMEOUT);
         config.setClassTemplateConfig(new TemplateConfig());
         config.setKdocClassTemplateConfig(new TemplateConfig());

@@ -7,7 +7,7 @@ import com.intellij.openapi.progress.util.AbstractProgressIndicatorBase;
 import com.intellij.openapi.util.Computable;
 import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.dto.Body;
+import com.liuzhihang.doc.view.dto.SchemaNode;
 import com.liuzhihang.doc.view.utils.ParamPsiUtils;
 import com.intellij.psi.PsiClass;
 
@@ -41,7 +41,7 @@ public final class GenerationCancellationTraversalTest extends LightJavaCodeInsi
                 """);
 
         // This is the low-level mutable parse target, not a DocView returned to callers.
-        Body parseTarget = new Body();
+        SchemaNode parseTarget = new SchemaNode();
         AbstractProgressIndicatorBase indicator = new AbstractProgressIndicatorBase();
         cancelAfterFirstNestedField(parseTarget, indicator);
         Future<Boolean> cancelled = ApplicationManager.getApplication().executeOnPooledThread(() -> {
@@ -60,20 +60,20 @@ public final class GenerationCancellationTraversalTest extends LightJavaCodeInsi
         assertTrue("Cancellation must interrupt recursive field parsing", cancelled.get(10, TimeUnit.SECONDS));
         assertTrue("The first nested field insertion must cancel the active indicator", indicator.isCanceled());
         assertEquals("The root DTO should have only its nested child node", 1, parseTarget.getChildList().size());
-        Body child = parseTarget.getChildList().get(0);
+        SchemaNode child = parseTarget.getChildList().get(0);
         assertEquals("child", child.getName());
         assertEquals("Traversal must stop before parsing the next child field", 1, child.getChildList().size());
         assertEquals("first", child.getChildList().get(0).getName());
     }
 
-    private static void cancelAfterFirstNestedField(Body parseTarget, AbstractProgressIndicatorBase indicator) {
+    private static void cancelAfterFirstNestedField(SchemaNode parseTarget, AbstractProgressIndicatorBase indicator) {
         parseTarget.setChildList(new LinkedList<>() {
             @Override
-            public boolean add(Body rootChild) {
+            public boolean add(SchemaNode rootChild) {
                 if ("child".equals(rootChild.getName())) {
                     rootChild.setChildList(new LinkedList<>() {
                         @Override
-                        public boolean add(Body nestedField) {
+                        public boolean add(SchemaNode nestedField) {
                             boolean added = super.add(nestedField);
                             if (added && "first".equals(nestedField.getName())) {
                                 indicator.cancel();

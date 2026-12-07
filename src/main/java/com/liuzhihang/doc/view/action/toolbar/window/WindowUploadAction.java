@@ -5,8 +5,8 @@ import com.intellij.openapi.project.DumbService;
 import com.intellij.openapi.project.Project;
 import com.liuzhihang.doc.view.DocViewBundle;
 import com.liuzhihang.doc.view.action.toolbar.AbstractToolbarUploadAction;
-import com.liuzhihang.doc.view.data.DocViewDataKeys;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.ui.DocViewDataKeys;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.ui.UploadPlatformPopup;
 import com.liuzhihang.doc.view.ui.window.RootNode;
 import org.jetbrains.annotations.NotNull;
@@ -39,7 +39,7 @@ public class WindowUploadAction extends AbstractToolbarUploadAction {
         RootNode rootNode = e.getData(DocViewDataKeys.WINDOW_ROOT_NODE);
 
         if (project == null || toolbar == null || rootNode == null || rootNode.getChildCount() == 0) {
-            DocViewNotification.notifyError(project, DocViewBundle.message("notify.window.upload.empty"));
+            NotificationUtil.notifyError(project, DocViewBundle.message("notify.window.upload.empty"));
             return;
         }
 

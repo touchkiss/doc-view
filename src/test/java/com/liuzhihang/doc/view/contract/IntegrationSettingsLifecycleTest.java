@@ -13,9 +13,9 @@ import com.liuzhihang.doc.view.config.ShowDocSettings;
 import com.liuzhihang.doc.view.config.YApiSettings;
 import com.liuzhihang.doc.view.ui.settings.YApiSettingsConfigurable;
 import com.liuzhihang.doc.view.config.YuQueSettings;
-import com.liuzhihang.doc.view.ui.ShowDocSettingForm;
-import com.liuzhihang.doc.view.ui.YApiSettingForm;
-import com.liuzhihang.doc.view.ui.YuQueSettingForm;
+import com.liuzhihang.doc.view.ui.settings.ShowDocSettingForm;
+import com.liuzhihang.doc.view.ui.settings.YApiSettingForm;
+import com.liuzhihang.doc.view.ui.settings.YuQueSettingForm;
 
 import java.lang.reflect.Field;
 import java.nio.file.Files;

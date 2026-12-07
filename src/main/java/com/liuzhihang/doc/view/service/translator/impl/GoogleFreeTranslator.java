@@ -5,7 +5,7 @@ import com.alibaba.fastjson2.JSONArray;
 
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.psi.PsiElement;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
+import com.liuzhihang.doc.view.utils.HttpUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -35,7 +35,7 @@ public class GoogleFreeTranslator extends AbstractTranslator {
     private String translate(String url, String text) {
         String json = null;
         try {
-            json = HttpUtil.get(String.format(url, HttpUtil.encode(text)), getConfig().getTimeout());
+            json = HttpUtils.getTranslation(String.format(url, HttpUtils.encode(text)), getConfig().getTimeout());
             JSONArray jsonArray = JSON.parseArray(json);
             return jsonArray.getJSONArray(0).getJSONArray(0).getString(0);
         } catch (Exception _) {

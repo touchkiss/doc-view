@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -17,9 +18,9 @@ import com.intellij.psi.PsiElement;
 import com.intellij.psi.javadoc.PsiDocToken;
 import com.intellij.psi.javadoc.PsiDocComment;
 import com.intellij.psi.search.GlobalSearchScope;
-import com.liuzhihang.doc.view.common.Consts;
-import com.liuzhihang.doc.view.common.util.CollectionUtil;
-import com.liuzhihang.doc.view.common.util.StringUtil;
+import com.liuzhihang.doc.view.constant.TranslationConstant;
+import com.liuzhihang.doc.view.utils.CollectionUtil;
+import com.liuzhihang.doc.view.utils.StringUtil;
 import com.liuzhihang.doc.view.config.EasyDocConfig;
 import com.liuzhihang.doc.view.config.EasyDocConfigComponent;
 import com.liuzhihang.doc.view.service.translator.impl.*;
@@ -30,6 +31,7 @@ import org.apache.commons.lang3.StringUtils;
  * @date 2019/08/25
  */
 public class TranslatorService {
+    private static final Set<String> STOP_WORDS = Set.of("the", "of");
 
     private EasyDocConfig config;
     private Map<String, Translator> translatorMap;
@@ -45,21 +47,21 @@ public class TranslatorService {
         }
         Objects.requireNonNull(config, "config");
         translatorMap = ImmutableMap.<String, Translator>builder()
-            .put(Consts.BAIDU_TRANSLATOR, new BaiduTranslator().init(config))
-            .put(Consts.ALIYUN_TRANSLATOR, new AliyunTranslator().init(config))
-            .put(Consts.TENCENT_TRANSLATOR, new TencentTranslator().init(config))
-            .put(Consts.JINSHAN_TRANSLATOR, new JinshanTranslator().init(config))
-            .put(Consts.YOUDAO_AI_TRANSLATOR, new YoudaoAiTranslator().init(config))
-            .put(Consts.YOUDAO_TRANSLATOR, new YoudaoTranslator().init(config))
-            .put(Consts.MICROSOFT_TRANSLATOR, new MicrosoftTranslator().init(config))
-            .put(Consts.MICROSOFT_FREE_TRANSLATOR, new BingFreeTranslator().init(config))
-            .put(Consts.GOOGLE_TRANSLATOR, new GoogleTranslator().init(config))
-            .put(Consts.GOOGLE_FREE_TRANSLATOR, new GoogleFreeTranslator().init(config))
-            .put(Consts.SIMPLE_SPLITTER, new SimpleSplitterTranslator().init(config))
-            .put(Consts.LOCAL_DICTIONARY, new LocalTranslator().init(config))
-            .put(Consts.CUSTOM_URL, new CustomTranslator().init(config))
-            .put(Consts.OPENAI_GPT, new OpenAiTranslator().init(config))
-            .put(Consts.CHATGLM_GPT, new OpenAiTranslator().init(config))
+            .put(TranslationConstant.BAIDU_TRANSLATOR, new BaiduTranslator().init(config))
+            .put(TranslationConstant.ALIYUN_TRANSLATOR, new AliyunTranslator().init(config))
+            .put(TranslationConstant.TENCENT_TRANSLATOR, new TencentTranslator().init(config))
+            .put(TranslationConstant.JINSHAN_TRANSLATOR, new JinshanTranslator().init(config))
+            .put(TranslationConstant.YOUDAO_AI_TRANSLATOR, new YoudaoAiTranslator().init(config))
+            .put(TranslationConstant.YOUDAO_TRANSLATOR, new YoudaoTranslator().init(config))
+            .put(TranslationConstant.MICROSOFT_TRANSLATOR, new MicrosoftTranslator().init(config))
+            .put(TranslationConstant.MICROSOFT_FREE_TRANSLATOR, new BingFreeTranslator().init(config))
+            .put(TranslationConstant.GOOGLE_TRANSLATOR, new GoogleTranslator().init(config))
+            .put(TranslationConstant.GOOGLE_FREE_TRANSLATOR, new GoogleFreeTranslator().init(config))
+            .put(TranslationConstant.SIMPLE_SPLITTER, new SimpleSplitterTranslator().init(config))
+            .put(TranslationConstant.LOCAL_DICTIONARY, new LocalTranslator().init(config))
+            .put(TranslationConstant.CUSTOM_URL, new CustomTranslator().init(config))
+            .put(TranslationConstant.OPENAI_GPT, new OpenAiTranslator().init(config))
+            .put(TranslationConstant.CHATGLM_GPT, new OpenAiTranslator().init(config))
             .build();
         this.config = config;
     }
@@ -192,7 +194,7 @@ public class TranslatorService {
         String[] chs = StringUtils.split(ch);
         List<String> chList = chs == null ? Lists.newArrayList() : Lists.newArrayList(chs);
         chList = chList.stream()
-            .filter(c -> !Consts.STOP_WORDS.contains(c.toLowerCase()))
+            .filter(c -> !STOP_WORDS.contains(c.toLowerCase()))
             .map(str -> str.replaceAll("[,.'\\-+;:`~]+", ""))
             .collect(Collectors.toList());
 
@@ -205,7 +207,7 @@ public class TranslatorService {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < chList.size(); i++) {
             if (StringUtils.isBlank(chList.get(i))
-                    || Consts.STOP_WORDS.contains(chList.get(i).toLowerCase())) {
+                    || STOP_WORDS.contains(chList.get(i).toLowerCase())) {
                 continue;
             }
             if (sb.isEmpty()) {

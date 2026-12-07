@@ -1,11 +1,11 @@
 package com.liuzhihang.doc.view.action;
 
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.utils.PostmanCollectionBuilder;
 
 public final class CopyPostmanAction extends CopyRequestAction {
     @Override
-    protected String render(DocumentTarget target, DocView document) {
+    protected String render(DocumentTarget target, CodeDocument document) {
         return PostmanCollectionBuilder.build(document);
     }
 

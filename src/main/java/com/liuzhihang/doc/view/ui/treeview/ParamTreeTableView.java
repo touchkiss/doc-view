@@ -8,7 +8,7 @@ import com.intellij.ui.treeStructure.treetable.TreeColumnInfo;
 import com.intellij.util.ui.ColumnInfo;
 import com.intellij.util.ui.JBUI;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -53,7 +53,7 @@ public class ParamTreeTableView extends TreeTableView {
                 @Override
                 public Object valueOf(Object o) {
                     if (o instanceof DefaultMutableTreeNode node
-                            && node.getUserObject() instanceof DocViewParamData paramData) {
+                            && node.getUserObject() instanceof DocumentParameterRow paramData) {
                         return paramData.getType();
                     }
                     return o;
@@ -71,7 +71,7 @@ public class ParamTreeTableView extends TreeTableView {
                 @Override
                 public Object valueOf(Object o) {
                     if (o instanceof DefaultMutableTreeNode node
-                            && node.getUserObject() instanceof DocViewParamData paramData) {
+                            && node.getUserObject() instanceof DocumentParameterRow paramData) {
                         return paramData.getRequired();
                     }
                     return o;
@@ -92,7 +92,7 @@ public class ParamTreeTableView extends TreeTableView {
                 @Override
                 public Object valueOf(Object o) {
                     if (o instanceof DefaultMutableTreeNode node
-                            && node.getUserObject() instanceof DocViewParamData paramData) {
+                            && node.getUserObject() instanceof DocumentParameterRow paramData) {
                         return paramData.getDescription().editableText();
                     }
                     return o;
@@ -101,14 +101,14 @@ public class ParamTreeTableView extends TreeTableView {
             new ColumnInfo<DefaultMutableTreeNode, String>("补充说明") {
                 @Override
                 public String valueOf(DefaultMutableTreeNode node) {
-                    return node.getUserObject() instanceof DocViewParamData data
+                    return node.getUserObject() instanceof DocumentParameterRow data
                             ? data.getDescription().supplementaryText() : "";
                 }
             },
-            new ColumnInfo<DefaultMutableTreeNode, DocViewParamData>("操作") {
+            new ColumnInfo<DefaultMutableTreeNode, DocumentParameterRow>("操作") {
                 @Override
-                public DocViewParamData valueOf(DefaultMutableTreeNode node) {
-                    return node.getUserObject() instanceof DocViewParamData data ? data : null;
+                public DocumentParameterRow valueOf(DefaultMutableTreeNode node) {
+                    return node.getUserObject() instanceof DocumentParameterRow data ? data : null;
                 }
 
                 @Override
@@ -140,23 +140,23 @@ public class ParamTreeTableView extends TreeTableView {
 
         @Override
         public void customizeCellRenderer(@NotNull JTree tree, Object value, boolean selected, boolean expanded, boolean leaf, int row, boolean hasFocus) {
-            if (value instanceof DefaultMutableTreeNode node && node.getUserObject() instanceof DocViewParamData paramData) {
+            if (value instanceof DefaultMutableTreeNode node && node.getUserObject() instanceof DocumentParameterRow paramData) {
                 append(paramData.getName() == null ? "" : paramData.getName());
             }
         }
 
     };
 
-    private final Predicate<DocViewParamData> canWrite;
+    private final Predicate<DocumentParameterRow> canWrite;
     private final RowActionCell rowActionCell;
-    private final Function<DocViewParamData, Consumer<String>> beginDescriptionEdit;
-    private record DescriptionEdit(DocViewParamData row, String initialValue, Consumer<String> commit) {}
+    private final Function<DocumentParameterRow, Consumer<String>> beginDescriptionEdit;
+    private record DescriptionEdit(DocumentParameterRow row, String initialValue, Consumer<String> commit) {}
     private DescriptionEdit descriptionEdit;
     private boolean finishingDraftForCopy;
 
-    public ParamTreeTableView(ListTreeTableModelOnColumns treeTableModel, Predicate<DocViewParamData> canWrite,
-                              Consumer<DocViewParamData> regenerate,
-                              Function<DocViewParamData, Consumer<String>> beginDescriptionEdit) {
+    public ParamTreeTableView(ListTreeTableModelOnColumns treeTableModel, Predicate<DocumentParameterRow> canWrite,
+                              Consumer<DocumentParameterRow> regenerate,
+                              Function<DocumentParameterRow, Consumer<String>> beginDescriptionEdit) {
         super(treeTableModel);
         this.canWrite = canWrite;
         this.beginDescriptionEdit = beginDescriptionEdit;
@@ -197,7 +197,7 @@ public class ParamTreeTableView extends TreeTableView {
         }
         boolean needsDescriptionEdit = !wasEditing || descriptionEdit == null;
         if (column == SOURCE_COMMENT_COLUMN && needsDescriptionEdit) {
-            var data = (DocViewParamData) getValueAt(row, ACTIONS_COLUMN);
+            var data = (DocumentParameterRow) getValueAt(row, ACTIONS_COLUMN);
             String displayed = data.getDescription().editableText();
             var commit = beginDescriptionEdit.apply(data);
             String current = data.getDescription().editableText();
@@ -240,7 +240,7 @@ public class ParamTreeTableView extends TreeTableView {
     public Object getValueAt(int row, int column) {
         ListTreeTableModelOnColumns tableModel = (ListTreeTableModelOnColumns) getTableModel();
         DefaultMutableTreeNode node = (DefaultMutableTreeNode) tableModel.getRowValue(row);
-        DocViewParamData paramData = (DocViewParamData) node.getUserObject();
+        DocumentParameterRow paramData = (DocumentParameterRow) node.getUserObject();
         switch (column) {
             case 0:
                 return paramData.getName();
@@ -266,7 +266,7 @@ public class ParamTreeTableView extends TreeTableView {
             return;
         }
 
-        var data = (DocViewParamData) getValueAt(row, ACTIONS_COLUMN);
+        var data = (DocumentParameterRow) getValueAt(row, ACTIONS_COLUMN);
         String description = Objects.toString(value, "");
         var edit = descriptionEdit;
         boolean activeEdit = edit != null && edit.row() == data;
@@ -286,7 +286,7 @@ public class ParamTreeTableView extends TreeTableView {
     public boolean isCellEditable(int row, int column) {
 
         if (column == ACTIONS_COLUMN) {
-            return canWrite != null && getValueAt(row, column) instanceof DocViewParamData data && canWrite.test(data);
+            return canWrite != null && getValueAt(row, column) instanceof DocumentParameterRow data && canWrite.test(data);
         }
         return column == SOURCE_COMMENT_COLUMN;
     }
@@ -299,16 +299,16 @@ public class ParamTreeTableView extends TreeTableView {
     private final class RowActionCell extends AbstractCellEditor implements TableCellRenderer, TableCellEditor {
         private final ActionButtons renderer = new ActionButtons();
         private final ActionButtons editor = new ActionButtons();
-        private final Consumer<DocViewParamData> regenerate;
-        private DocViewParamData activeRow;
+        private final Consumer<DocumentParameterRow> regenerate;
+        private DocumentParameterRow activeRow;
 
-        private RowActionCell(Consumer<DocViewParamData> regenerate) {
+        private RowActionCell(Consumer<DocumentParameterRow> regenerate) {
             this.regenerate = regenerate;
             editor.regenerate.addActionListener(event -> perform());
         }
 
         private void perform() {
-            DocViewParamData row = activeRow;
+            DocumentParameterRow row = activeRow;
             fireEditingStopped();
             activeRow = null;
             if (row != null && canWrite.test(row)) {
@@ -323,7 +323,7 @@ public class ParamTreeTableView extends TreeTableView {
 
         @Override
         public Component getTableCellEditorComponent(JTable table, Object value, boolean selected, int row, int column) {
-            activeRow = value instanceof DocViewParamData data ? data : null;
+            activeRow = value instanceof DocumentParameterRow data ? data : null;
             editor.update(activeRow != null && canWrite.test(activeRow), table, selected);
             return editor;
         }
@@ -331,7 +331,7 @@ public class ParamTreeTableView extends TreeTableView {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean selected,
                                                        boolean focused, int row, int column) {
-            renderer.update(value instanceof DocViewParamData data && canWrite.test(data), table, selected);
+            renderer.update(value instanceof DocumentParameterRow data && canWrite.test(data), table, selected);
             return renderer;
         }
     }

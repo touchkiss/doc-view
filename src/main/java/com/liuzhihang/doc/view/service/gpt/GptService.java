@@ -2,7 +2,9 @@ package com.liuzhihang.doc.view.service.gpt;
 
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.psi.PsiElement;
-import com.liuzhihang.doc.view.common.util.StringUtil;
+import com.liuzhihang.doc.view.constant.TranslationConstant;
+import com.liuzhihang.doc.view.exception.ModelRequestException;
+import com.liuzhihang.doc.view.utils.StringUtil;
 import com.liuzhihang.doc.view.config.EasyDocConfigComponent;
 
 import java.io.IOException;
@@ -14,7 +16,6 @@ import java.util.regex.Pattern;
 import java.util.Objects;
 
 import com.google.common.collect.ImmutableMap;
-import com.liuzhihang.doc.view.common.Consts;
 import com.liuzhihang.doc.view.config.EasyDocConfig;
 import com.liuzhihang.doc.view.service.gpt.impl.ChatGlmGptSupplier;
 import com.liuzhihang.doc.view.service.gpt.impl.OpenAiGptSupplier;
@@ -41,8 +42,8 @@ public class GptService {
         }
         Objects.requireNonNull(config, "config");
         gptSupplierMap = ImmutableMap.<String, GptSupplier>builder()
-            .put(Consts.CHATGLM_GPT, new ChatGlmGptSupplier().init(config))
-            .put(Consts.OPENAI_GPT, new OpenAiGptSupplier().init(config))
+            .put(TranslationConstant.CHATGLM_GPT, new ChatGlmGptSupplier().init(config))
+            .put(TranslationConstant.OPENAI_GPT, new OpenAiGptSupplier().init(config))
             .build();
         this.config = config;
     }
@@ -71,7 +72,7 @@ public class GptService {
 
     public CommentInput captureCommentInput(PsiElement declaration, String kind, String provider) {
         ensureInitialized();
-        String folder = Consts.OPENAI_GPT.equals(provider) ? "openai" : "chatglm";
+        String folder = TranslationConstant.OPENAI_GPT.equals(provider) ? "openai" : "chatglm";
         String prompt;
         try (var resource = getClass().getResourceAsStream("/easydoc/prompts/" + folder + "/" + kind + ".prompt")) {
             if (resource == null) {

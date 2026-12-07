@@ -11,7 +11,8 @@ import com.google.common.collect.Maps;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectManager;
 import com.intellij.util.xmlb.XmlSerializerUtil;
-import com.liuzhihang.doc.view.common.Consts;
+import com.liuzhihang.doc.view.constant.TranslationConstant;
+import com.liuzhihang.doc.view.utils.DateUtil;
 
 /**
  * 持久化配置文件
@@ -20,6 +21,7 @@ import com.liuzhihang.doc.view.common.Consts;
  * @date 2019/08/25
  */
 public class EasyDocConfig {
+    public static final String DEFAULT_DATE_FORMAT = DateUtil.ALIBABA_DATE_TEMPLATE;
 
     /** 方法返回值为code类型 */
     public static final String CODE_RETURN_TYPE = "code";
@@ -57,8 +59,8 @@ public class EasyDocConfig {
     /**
      * 日期格式
      */
-    private String dateFormat = "yyyy/MM/dd";
-    private String kdocDateFormat = "yyyy/MM/dd";
+    private String dateFormat = DEFAULT_DATE_FORMAT;
+    private String kdocDateFormat = DEFAULT_DATE_FORMAT;
     /**
      * 属性是否使用简单模式
      */
@@ -79,7 +81,7 @@ public class EasyDocConfig {
     /**
      * 翻译方式
      */
-    private String translator = Consts.LOCAL_DICTIONARY;
+    private String translator = TranslationConstant.LOCAL_DICTIONARY;
 
     /**
      * 翻译方式
@@ -439,7 +441,22 @@ public class EasyDocConfig {
         return getProjectWordMap().computeIfAbsent(projectKey(project), ignored -> new TreeMap<>());
     }
 
-    public Map<String, String> getWordMapWithProject(Project project) {
+    /** A null project key selects the global dictionary. A null meaning removes the term. */
+    public synchronized void updateMapping(String projectKey, String term, String meaning) {
+        Map<String, String> mappings = projectKey == null ? getWordMap() : getProjectWordMap().get(projectKey);
+        if (meaning == null) {
+            if (mappings != null) {
+                mappings.remove(term);
+            }
+        } else {
+            if (mappings == null) {
+                mappings = getProjectWordMap().computeIfAbsent(projectKey, ignored -> new TreeMap<>());
+            }
+            mappings.put(term, meaning);
+        }
+    }
+
+    public synchronized Map<String, String> getWordMapWithProject(Project project) {
         Map<String, String> effective = new TreeMap<>();
         mergeMappings(effective, getWordMap());
         if (project != null) {

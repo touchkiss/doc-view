@@ -1,38 +1,37 @@
 package com.liuzhihang.doc.view.ui;
 
-import com.intellij.find.editorHeaderActions.Utils;
-import icons.DocViewIcons;
-import com.intellij.openapi.actionSystem.*;
+import com.intellij.openapi.Disposable;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ReadAction;
-import com.intellij.openapi.project.DumbService;
-import com.intellij.psi.PsiDocumentManager;
 import com.intellij.openapi.command.WriteCommandAction;
-import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.fileEditor.FileEditor;
-import com.intellij.openapi.options.ShowSettingsUtil;
+import com.intellij.openapi.project.DumbService;
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.vfs.VirtualFile;
-import com.intellij.openapi.Disposable;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
+import com.intellij.openapi.util.Disposer;
+import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiClass;
+import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiMethod;
 import com.intellij.psi.util.PsiModificationTracker;
-import com.intellij.ui.*;
+import com.intellij.ui.JBColor;
+import com.intellij.ui.JBSplitter;
+import com.intellij.ui.OnePixelSplitter;
+import com.intellij.ui.ScrollPaneFactory;
+import com.intellij.ui.WindowMoveListener;
 import com.intellij.ui.components.JBList;
 import com.intellij.ui.components.JBPanel;
 import com.intellij.util.ui.JBUI;
 import com.intellij.util.ui.UIUtil;
 import com.liuzhihang.doc.view.DocViewBundle;
 import com.liuzhihang.doc.view.config.Settings;
-import com.liuzhihang.doc.view.ui.settings.SettingsConfigurable;
 import com.liuzhihang.doc.view.config.TemplateSettings;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.render.DocumentMarkdownRenderer;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
 import com.liuzhihang.doc.view.service.DocViewService;
 import com.liuzhihang.doc.view.service.SourceDescriptionService;
 import com.liuzhihang.doc.view.utils.ExportUtils;
@@ -41,19 +40,22 @@ import org.jetbrains.annotations.NonNls;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.swing.*;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.event.ListSelectionListener;
-import java.awt.*;
-import java.awt.datatransfer.Clipboard;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.MouseEvent;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Vector;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 
@@ -138,7 +140,7 @@ public class PreviewForm implements Disposable {
     /**
      * 当前文档
      */
-    private DocView currentDocView;
+    private CodeDocument currentDocView;
 
     /**
      * 弹出窗口
@@ -160,16 +162,12 @@ public class PreviewForm implements Disposable {
     /**
      * 文档列表
      */
-    private List<DocView> docViewList;
+    private List<CodeDocument> docViewList;
 
-    /**
-     * 文档 Map
-     */
-
-    private Map<DocView, ClassPresentation> classPresentations = Map.of();
+    private Map<CodeDocument, ClassPresentation> classPresentations = Map.of();
     private ListSelectionListener catalogSelectionListener;
 
-    private final Map<DocView, MarkdownCacheEntry> markdownCache = new IdentityHashMap<>();
+    private final Map<CodeDocument, MarkdownCacheEntry> markdownCache = new IdentityHashMap<>();
     private final PreviewRequests renderRequests = new PreviewRequests();
     private final PreviewRequests loadRequests = new PreviewRequests();
     private boolean uiInitialized;
@@ -308,7 +306,7 @@ public class PreviewForm implements Disposable {
         // 目录面板：左侧
         layoutCatalogPane();
         layoutPreviewPanel();
-        layoutHeadToolbar();
+        PreviewToolbars.installHeader(headToolbarPanel, this::closePopup);
 
         viewPanel.setLayout(new BorderLayout());
         viewPanel.setBorder(JBUI.Borders.empty());
@@ -346,10 +344,7 @@ public class PreviewForm implements Disposable {
 
         // 选择原生 Markdown 预览或源码
         markdownPane.showSelectedView();
-        // 预览面板操作栏
-        previewLeftToolbar();
-        // 预览面板右侧操作栏
-        previewRightToolbar();
+        PreviewToolbars.installEditor(previewToolbarPanel, markdownPane, this);
     }
 
     /**
@@ -370,275 +365,97 @@ public class PreviewForm implements Disposable {
         catalogList.setBackground(UIUtil.getTextFieldBackground());
 
         // 目录面板操作栏
-        catalogPanelToolbar();
+        PreviewToolbars.installCatalog(catalogToolbarPane, this);
     }
 
-    private void layoutHeadToolbar() {
-        DefaultActionGroup group = new DefaultActionGroup();
-
-        group.add(new AnAction(DocViewBundle.message("action.settings"),
-                DocViewBundle.message("action.settings.description"), DocViewIcons.SETTINGS) {
-            @Override
-            public void actionPerformed(@NotNull AnActionEvent e) {
-                popup.cancel();
-                ShowSettingsUtil.getInstance().showSettingsDialog(e.getProject(), SettingsConfigurable.class);
-            }
-        });
-
-        group.addSeparator();
-
-        group.add(new ToggleAction(DocViewBundle.message("action.pin"),
-                DocViewBundle.message("action.pin.description"), DocViewIcons.PIN) {
-
-            @Override
-            public boolean isDumbAware() {
-                return true;
-            }
-
-            @Override
-            public boolean isSelected(@NotNull AnActionEvent e) {
-                return myIsPinned.get();
-            }
-
-            @Override
-            public void setSelected(@NotNull AnActionEvent e, boolean state) {
-                myIsPinned.set(state);
-            }
-
-            @Override
-            public @NotNull ActionUpdateThread getActionUpdateThread() {
-                return ActionUpdateThread.BGT;
-            }
-
-        });
-
-        ActionToolbar toolbar = ActionManager.getInstance().createActionToolbar("DocViewRootToolbar", group, true);
-        toolbar.setTargetComponent(headToolbarPanel);
-
-        PopupToolbarLayout.keepPreferredMinimumSize(toolbar);
-        Utils.setSmallerFontForChildren(toolbar.getComponent());
-
-        headToolbarPanel.add(toolbar.getComponent(), BorderLayout.EAST);
+    private void closePopup() {
+        popup.cancel();
     }
 
-
-
-    /**
-     * 预览面板左侧操作栏
-     */
-    private void previewLeftToolbar() {
-
-        DefaultActionGroup leftGroup = new DefaultActionGroup();
-
-        leftGroup.add(new ToggleAction(DocViewBundle.message("action.preview"),
-                DocViewBundle.message("action.preview.markdown.description"), DocViewIcons.EDITOR_PREVIEW) {
-
-            @Override
-            public boolean isDumbAware() {
-                return true;
-            }
-
-            @Override
-            public boolean isSelected(@NotNull AnActionEvent e) {
-                return markdownPane.isRendered();
-            }
-
-            @Override
-            public void setSelected(@NotNull AnActionEvent e, boolean state) {
-
-                markdownPane.selectRendered(state);
-            }
-
-            @Override
-            public @NotNull ActionUpdateThread getActionUpdateThread() {
-                return ActionUpdateThread.EDT;
-            }
-
-        });
-
-        leftGroup.add(new AnAction("重新生成注释") {
-            @Override
-            public boolean displayTextInToolbar() {
-                return true;
-            }
-
-            @Override
-            public @NotNull ActionUpdateThread getActionUpdateThread() {
-                return ActionUpdateThread.EDT;
-            }
-
-            @Override
-            public void update(@NotNull AnActionEvent event) {
-                event.getPresentation().setEnabled(!disposed && currentDocView != null
-                        && !DumbService.isDumb(project));
-            }
-
-            @Override
-            public void actionPerformed(@NotNull AnActionEvent event) {
-                if (currentDocView == null) {
-                    return;
-                }
-                PsiDocumentManager.getInstance(project).commitAllDocuments();
-                var targets = ReadAction.computeBlocking(() -> SourceDescriptionService.targets(currentDocView));
-                if (targets.isEmpty()) {
-                    DocViewNotification.notifyInfo(project, "当前文档没有可写入的 Java 源码注释。");
-                    return;
-                }
-                boolean wasPinned = myIsPinned.getAndSet(true);
-                try {
-                    if (new SourceDescriptionDialog(project, targets).showAndGet() && !disposed) {
-                        buildDoc();
-                    }
-                } finally {
-                    myIsPinned.set(wasPinned);
-                }
-            }
-        });
-
-        ActionToolbar toolbar = ActionManager.getInstance().createActionToolbar("DocViewEditorLeftToolbar", leftGroup, true);
-        toolbar.setTargetComponent(previewToolbarPanel);
-        toolbar.getComponent().setBackground(UIUtil.getPanelBackground());
-
-        PopupToolbarLayout.keepPreferredMinimumSize(toolbar);
-        Utils.setSmallerFontForChildren(toolbar.getComponent());
-
-        previewToolbarPanel.setBackground(UIUtil.getPanelBackground());
-        previewToolbarPanel.add(toolbar.getComponent(), BorderLayout.WEST);
+    boolean canRegenerateDescriptions() {
+        return !disposed && currentDocView != null && !DumbService.isDumb(project);
     }
 
-    /**
-     * 预览面板右侧操作栏
-     */
-    private void previewRightToolbar() {
-        DefaultActionGroup rightGroup = new DefaultActionGroup();
-
-        rightGroup.add(new AnAction(DocViewBundle.message("action.upload"),
-                DocViewBundle.message("action.upload.documents.description"), DocViewIcons.UPLOAD) {
-            @Override
-            public void actionPerformed(@NotNull AnActionEvent e) {
-                myIsPinned.set(true);
-
-                DocView selectedDocView = currentDocView;
-                if (selectedDocView == null) {
-                    DocViewNotification.notifyInfo(project, DocViewBundle.message(LOADING_RETRY));
-                    return;
-                }
-
-                UploadPlatformPopup.show(project, previewToolbarPanel, service -> {
-                    if (!disposed) {
-                        service.upload(project, selectedDocView);
-                    }
-                });
+    void regenerateDescriptions() {
+        if (currentDocView == null) {
+            return;
+        }
+        PsiDocumentManager.getInstance(project).commitAllDocuments();
+        var targets = ReadAction.computeBlocking(() -> SourceDescriptionService.targets(currentDocView));
+        if (targets.isEmpty()) {
+            NotificationUtil.notifyInfo(project, "当前文档没有可写入的 Java 源码注释。");
+            return;
+        }
+        boolean wasPinned = myIsPinned.getAndSet(true);
+        try {
+            if (new SourceDescriptionDialog(project, targets).showAndGet() && !disposed) {
+                buildDoc();
             }
-        });
-
-
-        rightGroup.addSeparator();
-
-        rightGroup.add(new AnAction(DocViewBundle.message("action.export"),
-                DocViewBundle.message("action.export.markdown.description"), DocViewIcons.EXPORT) {
-            @Override
-            public void actionPerformed(@NotNull AnActionEvent e) {
-
-                SingleExportSnapshot snapshot = captureSingleExport();
-                if (snapshot == null) {
-                    DocViewNotification.notifyInfo(project, DocViewBundle.message(LOADING_RETRY));
-                    return;
-                }
-
-                popup.cancel();
-
-                ExportUtils.exportMarkdown(project, snapshot.fileName(), snapshot.markdownText());
-            }
-        });
-
-        rightGroup.add(new AnAction(DocViewBundle.message("action.copy"),
-                DocViewBundle.message("action.copy.clipboard.description"), DocViewIcons.COPY) {
-            @Override
-            public void actionPerformed(@NotNull AnActionEvent e) {
-
-                if (currentDocView == null || currentMarkdownText == null) {
-                    DocViewNotification.notifyInfo(project, DocViewBundle.message(LOADING_RETRY));
-                    return;
-                }
-
-                StringSelection selection = new StringSelection(currentMarkdownText);
-                Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
-                clipboard.setContents(selection, selection);
-
-                DocViewNotification.notifyInfo(project, DocViewBundle.message("notify.copy.success", currentDocView.getName()));
-            }
-        });
-
-        // init toolbar
-        ActionToolbar toolbar = ActionManager.getInstance().createActionToolbar("DocViewEditorRightToolbar", rightGroup, true);
-        toolbar.setTargetComponent(previewToolbarPanel);
-        toolbar.getComponent().setBackground(UIUtil.getPanelBackground());
-
-        PopupToolbarLayout.keepPreferredMinimumSize(toolbar);
-        Utils.setSmallerFontForChildren(toolbar.getComponent());
-
-        previewToolbarPanel.setBackground(UIUtil.getPanelBackground());
-        previewToolbarPanel.add(toolbar.getComponent(), BorderLayout.EAST);
-
+        } finally {
+            myIsPinned.set(wasPinned);
+        }
     }
 
-    /**
-     * 构建目录
-     */
-    private void catalogPanelToolbar() {
-
-        DefaultActionGroup menuGroup = new DefaultActionGroup();
-
-        menuGroup.add(new AnAction(DocViewBundle.message("action.export.all"),
-                DocViewBundle.message("action.export.markdown.description"), DocViewIcons.EXPORT) {
-            @Override
-            public void actionPerformed(@NotNull AnActionEvent e) {
-
-                AllExportSnapshot snapshot = captureAllExport();
-                if (snapshot == null) {
-                    DocViewNotification.notifyInfo(project, DocViewBundle.message(LOADING_RETRY));
-                    return;
-                }
-
-                popup.cancel();
-                ExportUtils.batchExportMarkdown(project, snapshot.className(), snapshot::docViews);
+    void uploadCurrentDocument() {
+        myIsPinned.set(true);
+        CodeDocument selected = currentDocView;
+        if (selected == null) {
+            notifyLoading();
+            return;
+        }
+        UploadPlatformPopup.show(project, previewToolbarPanel, service -> {
+            if (!disposed) {
+                service.upload(project, selected);
             }
         });
-        menuGroup.addSeparator();
+    }
 
-        menuGroup.add(new AnAction(DocViewBundle.message("action.upload.all"),
-                DocViewBundle.message("action.upload.all.description"), DocViewIcons.UPLOAD) {
-            @Override
-            public void actionPerformed(@NotNull AnActionEvent e) {
-
-                List<DocView> selectedDocViews = docViewList == null ? null : List.copyOf(docViewList);
-                if (selectedDocViews == null) {
-                    DocViewNotification.notifyInfo(project, DocViewBundle.message(LOADING_RETRY));
-                    return;
-                }
-
-                myIsPinned.set(true);
-                UploadPlatformPopup.show(project, catalogToolbarPane, service -> {
-                    if (!disposed) {
-                        service.upload(project, selectedDocViews);
-                    }
-                });
+    void uploadAllDocuments() {
+        if (docViewList == null) {
+            notifyLoading();
+            return;
+        }
+        List<CodeDocument> selected = List.copyOf(docViewList);
+        myIsPinned.set(true);
+        UploadPlatformPopup.show(project, catalogToolbarPane, service -> {
+            if (!disposed) {
+                service.upload(project, selected);
             }
         });
+    }
 
+    void exportCurrentDocument() {
+        SingleExportSnapshot snapshot = captureSingleExport();
+        if (snapshot == null) {
+            notifyLoading();
+            return;
+        }
+        closePopup();
+        ExportUtils.exportMarkdown(project, snapshot.fileName(), snapshot.markdownText());
+    }
 
-        // init toolbar
-        ActionToolbar toolbar = ActionManager.getInstance().createActionToolbar("DocViewMenuToolbar", menuGroup, true);
-        toolbar.setTargetComponent(catalogToolbarPane);
-        toolbar.getComponent().setBackground(UIUtil.getTextFieldBackground());
+    void exportAllDocuments() {
+        AllExportSnapshot snapshot = captureAllExport();
+        if (snapshot == null) {
+            notifyLoading();
+            return;
+        }
+        closePopup();
+        ExportUtils.batchExportMarkdown(project, snapshot.className(), snapshot::docViews);
+    }
 
-        PopupToolbarLayout.keepPreferredMinimumSize(toolbar);
-        Utils.setSmallerFontForChildren(toolbar.getComponent());
+    void copyCurrentDocument() {
+        if (currentDocView == null || currentMarkdownText == null) {
+            notifyLoading();
+            return;
+        }
+        StringSelection selection = new StringSelection(currentMarkdownText);
+        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(selection, selection);
+        NotificationUtil.notifyInfo(project, DocViewBundle.message("notify.copy.success", currentDocView.getName()));
+    }
 
-        catalogToolbarPane.setBackground(UIUtil.getTextFieldBackground());
-        catalogToolbarPane.add(toolbar.getComponent(), BorderLayout.WEST);
-
+    private void notifyLoading() {
+        NotificationUtil.notifyInfo(project, DocViewBundle.message(LOADING_RETRY));
     }
 
     /**
@@ -650,7 +467,7 @@ public class PreviewForm implements Disposable {
         showPreviewStatus(DocViewBundle.message("ui.preview.loading"));
 
         loadRequests.submit(project, DocViewBundle.message("task.docview.preview"), requestId, () -> {
-            List<DocView> docs = List.copyOf(DocViewService.getInstance(project, psiClass).buildDoc(psiClass, psiMethod));
+            List<CodeDocument> docs = List.copyOf(DocViewService.getInstance(project, psiClass).buildDoc(psiClass, psiMethod));
             return new PreviewLoadResult(docs, captureClassPresentations(docs));
         }, loaded -> {
             classPresentations = loaded.classPresentations();
@@ -658,7 +475,7 @@ public class PreviewForm implements Disposable {
         }, () -> handleLoadCancellation(requestId), error -> handleLoadFailure(requestId, error));
     }
 
-    private void applyDocViewList(@NotNull List<DocView> loadedDocViewList, long requestId) {
+    private void applyDocViewList(@NotNull List<CodeDocument> loadedDocViewList, long requestId) {
         if (!isCurrentLoad(requestId)) {
             return;
         }
@@ -666,13 +483,13 @@ public class PreviewForm implements Disposable {
         markdownCache.clear();
         docViewList = List.copyOf(loadedDocViewList);
 
-        Vector<String> nameVector = docViewList.stream().map(DocView::getName).collect(Collectors.toCollection(Vector::new));
+        Vector<String> nameVector = docViewList.stream().map(CodeDocument::getName).collect(Collectors.toCollection(Vector::new));
 
         if (catalogSelectionListener != null) {
             catalogList.removeListSelectionListener(catalogSelectionListener);
         }
 
-        DocView previous = currentDocView;
+        CodeDocument previous = currentDocView;
         catalogList.setListData(nameVector);
 
         catalogSelectionListener = catalog -> {
@@ -702,7 +519,7 @@ public class PreviewForm implements Disposable {
         renderMarkdown(currentDocView);
     }
 
-    private int previousSelection(DocView previous) {
+    private int previousSelection(CodeDocument previous) {
         if (previous != null && previous.getPsiMethod() != null) {
             for (int i = 0; i < docViewList.size(); i++) {
                 if (Objects.equals(previous.getPsiMethod(), docViewList.get(i).getPsiMethod())) {
@@ -713,7 +530,7 @@ public class PreviewForm implements Disposable {
         return 0;
     }
 
-    private void renderMarkdown(@NotNull DocView docView) {
+    private void renderMarkdown(@NotNull CodeDocument docView) {
         if (disposed) {
             return;
         }
@@ -735,7 +552,7 @@ public class PreviewForm implements Disposable {
                 }, () -> handleRenderCancellation(requestId), error -> handleRenderFailure(requestId, error));
     }
 
-    private void applyMarkdown(@NotNull DocView docView,
+    private void applyMarkdown(@NotNull CodeDocument docView,
                                @NotNull String markdownText,
                                long requestId) {
         ApplicationManager.getApplication().assertIsDispatchThread();
@@ -768,7 +585,7 @@ public class PreviewForm implements Disposable {
             return;
         }
         showPreviewStatus(DocViewBundle.message("ui.preview.load.failed"));
-        DocViewNotification.notifyError(project, errorMessage(throwable));
+        NotificationUtil.notifyError(project, errorMessage(throwable));
     }
 
     private void handleRenderCancellation(long requestId) {
@@ -782,7 +599,7 @@ public class PreviewForm implements Disposable {
             return;
         }
         showPreviewStatus(DocViewBundle.message("ui.preview.render.failed"));
-        DocViewNotification.notifyError(project, errorMessage(throwable));
+        NotificationUtil.notifyError(project, errorMessage(throwable));
     }
 
     private static String errorMessage(@NotNull Throwable throwable) {
@@ -795,7 +612,7 @@ public class PreviewForm implements Disposable {
         return !disposed && !project.isDisposed() && loadRequests.isCurrent(requestId);
     }
 
-    private boolean isCurrentRender(long requestId, @Nullable DocView docView) {
+    private boolean isCurrentRender(long requestId, @Nullable CodeDocument docView) {
         return !disposed && !project.isDisposed()
                 && docView != null && renderRequests.isCurrent(requestId) && currentDocView == docView;
     }
@@ -824,10 +641,10 @@ public class PreviewForm implements Disposable {
     }
 
     /** Freeze PSI-derived names while the generating task still owns read access. */
-    private static Map<DocView, ClassPresentation> captureClassPresentations(List<DocView> documents) {
+    private static Map<CodeDocument, ClassPresentation> captureClassPresentations(List<CodeDocument> documents) {
         ApplicationManager.getApplication().assertReadAccessAllowed();
-        Map<DocView, ClassPresentation> names = new IdentityHashMap<>();
-        for (DocView document : documents) {
+        Map<CodeDocument, ClassPresentation> names = new IdentityHashMap<>();
+        for (CodeDocument document : documents) {
             com.intellij.openapi.progress.ProgressManager.checkCanceled();
             PsiClass source = document.getPsiClass();
             String simpleName = source == null ? null : source.getName();
@@ -843,18 +660,18 @@ public class PreviewForm implements Disposable {
 
     private record ClassPresentation(String qualifiedName, String simpleName) { }
 
-    private record PreviewLoadResult(List<DocView> documents,
-                                     Map<DocView, ClassPresentation> classPresentations) { }
+    private record PreviewLoadResult(List<CodeDocument> documents,
+                                     Map<CodeDocument, ClassPresentation> classPresentations) { }
 
     private record SingleExportSnapshot(@NotNull String fileName, @NotNull String markdownText) {
     }
 
-    private record AllExportSnapshot(@NotNull String className, @NotNull List<DocView> docViews) {
+    private record AllExportSnapshot(@NotNull String className, @NotNull List<CodeDocument> docViews) {
     }
 
     private record MarkdownCacheEntry(String key, String markdown) {}
 
-    private String markdownCacheKey(@NotNull DocView docView) {
+    private String markdownCacheKey(@NotNull CodeDocument docView) {
         Settings settings = Settings.getInstance(project);
         TemplateSettings templateSettings = TemplateSettings.getInstance(project);
         long modificationCount = PsiModificationTracker.getInstance(project).getModificationCount();

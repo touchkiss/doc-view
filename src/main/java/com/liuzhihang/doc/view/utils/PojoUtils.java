@@ -7,7 +7,7 @@ import com.intellij.psi.*;
 import com.intellij.psi.util.PsiTypesUtil;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.constant.FieldTypeConstant;
-import com.liuzhihang.doc.view.dto.Body;
+import com.liuzhihang.doc.view.dto.SchemaNode;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashMap;
@@ -40,8 +40,8 @@ public class PojoUtils extends ParamPsiUtils {
     }
 
     @NotNull
-    public static Body buildBody(@NotNull PsiClass psiClass) {
-        Body root = new Body();
+    public static SchemaNode buildBody(@NotNull PsiClass psiClass) {
+        SchemaNode root = new SchemaNode();
 
         // 对象类型：对对象进行解析
         PsiType type = PsiTypesUtil.getClassType(psiClass);

@@ -7,6 +7,7 @@ import com.intellij.psi.PsiType;
 import com.intellij.psi.impl.source.PsiClassReferenceType;
 import com.intellij.psi.util.PsiUtil;
 import com.liuzhihang.doc.view.constant.FieldTypeConstant;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.Map;
 
@@ -37,6 +38,11 @@ final class DtoPropertyTypes {
             }
         }
         return PsiElementFactory.getInstance(fieldClass.getProject()).createType(fieldClass, parameters);
+    }
+
+    static String typeIdentity(PsiType type, String name) {
+        String canonical = type.getCanonicalText();
+        return StringUtils.defaultIfBlank(name, canonical) + "<" + canonical + ">";
     }
 
     static boolean isJsonSimpleType(String jsonType) {

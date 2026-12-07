@@ -1,8 +1,9 @@
 package com.liuzhihang.doc.view.integration;
 
 import com.liuzhihang.doc.view.config.YApiSettings;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
+import com.liuzhihang.doc.view.exception.YApiRemoteException;
 import com.liuzhihang.doc.view.integration.dto.YApiCat;
 import com.liuzhihang.doc.view.integration.dto.YapiSave;
 import org.junit.Test;
@@ -200,7 +201,7 @@ public class YApiUploadOrchestratorTest {
         assertEquals(List.of("mapper", "getCatMenu", "addCat", "findInterfaceId", "save", "findInterfaceId"), calls);
     }
 
-    private static List<YApiUploadOrchestrator.UploadItemResult> upload(FakeFacade facade, DocView... documents) {
+    private static List<YApiUploadOrchestrator.UploadItemResult> upload(FakeFacade facade, CodeDocument... documents) {
         return new YApiUploadOrchestrator(facade, project -> settings(),
                 (settings, category, document) -> save(settings, category, document),
                 computation -> computation.get())
@@ -215,8 +216,8 @@ public class YApiUploadOrchestratorTest {
         return settings;
     }
 
-    private static DocView document(String method, String path) {
-        DocView document = new DocView();
+    private static CodeDocument document(String method, String path) {
+        CodeDocument document = new CodeDocument();
         document.setDocTitle("Orders");
         document.setName(path);
         document.setDesc("description");
@@ -230,7 +231,7 @@ public class YApiUploadOrchestratorTest {
         return document;
     }
 
-    private static YapiSave save(YApiSettings settings, YApiCat category, DocView document) {
+    private static YapiSave save(YApiSettings settings, YApiCat category, CodeDocument document) {
         if ("Dubbo".equals(document.getMethod())) {
             throw new IllegalArgumentException("missing method");
         }

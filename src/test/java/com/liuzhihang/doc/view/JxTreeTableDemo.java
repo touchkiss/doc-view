@@ -1,6 +1,6 @@
 package com.liuzhihang.doc.view;
 
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import org.jdesktop.swingx.JXTreeTable;
 import org.jdesktop.swingx.treetable.DefaultMutableTreeTableNode;
 import org.jetbrains.annotations.NotNull;
@@ -17,25 +17,25 @@ public class JxTreeTableDemo {
 
     public static void main(String[] args) {
 
-        DocViewParamData rootData = getDocViewParamData("root", "String", true, "this is root");
+        DocumentParameterRow rootData = parameterRow("root", "String", true, "this is root");
         DefaultMutableTreeTableNode rootNode = new DefaultMutableTreeTableNode(rootData);
 
-        DocViewParamData child1Data = getDocViewParamData("child1", "String", true, "this is child1");
+        DocumentParameterRow child1Data = parameterRow("child1", "String", true, "this is child1");
         DefaultMutableTreeTableNode child1 = new DefaultMutableTreeTableNode(child1Data);
 
-        DocViewParamData child2Data = getDocViewParamData("child2", "String", true, "this is child2");
+        DocumentParameterRow child2Data = parameterRow("child2", "String", true, "this is child2");
         DefaultMutableTreeTableNode child2 = new DefaultMutableTreeTableNode(child2Data);
 
-        DocViewParamData child3Data = getDocViewParamData("child3", "String", true, "this is child3");
+        DocumentParameterRow child3Data = parameterRow("child3", "String", true, "this is child3");
         DefaultMutableTreeTableNode child3 = new DefaultMutableTreeTableNode(child3Data);
 
-        DocViewParamData child3Child1Data = getDocViewParamData("child3---A", "String", true, "this is child3---A");
+        DocumentParameterRow child3Child1Data = parameterRow("child3---A", "String", true, "this is child3---A");
         DefaultMutableTreeTableNode child3Child1 = new DefaultMutableTreeTableNode(child3Child1Data);
-        DocViewParamData child3Child2Data = getDocViewParamData("child3---B", "String", true, "this is child3---B");
+        DocumentParameterRow child3Child2Data = parameterRow("child3---B", "String", true, "this is child3---B");
         DefaultMutableTreeTableNode child3Child2 = new DefaultMutableTreeTableNode(child3Child2Data);
-        DocViewParamData child3Child3Data = getDocViewParamData("child3---C", "String", true, "this is child3---C");
+        DocumentParameterRow child3Child3Data = parameterRow("child3---C", "String", true, "this is child3---C");
         DefaultMutableTreeTableNode child3Child3 = new DefaultMutableTreeTableNode(child3Child3Data);
-        DocViewParamData child3Child4Data = getDocViewParamData("child3---D", "String", true, "this is child3---D");
+        DocumentParameterRow child3Child4Data = parameterRow("child3---D", "String", true, "this is child3---D");
         DefaultMutableTreeTableNode child3Child4 = new DefaultMutableTreeTableNode(child3Child4Data);
 
 
@@ -76,8 +76,8 @@ public class JxTreeTableDemo {
     }
 
     @NotNull
-    private static DocViewParamData getDocViewParamData(String name, String type, boolean required, String desc) {
-        DocViewParamData rootData = new DocViewParamData();
+    private static DocumentParameterRow parameterRow(String name, String type, boolean required, String desc) {
+        DocumentParameterRow rootData = new DocumentParameterRow();
         rootData.setName(name);
         rootData.setType(type);
         rootData.setRequired(required);

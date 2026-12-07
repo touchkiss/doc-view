@@ -1,0 +1,6 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <spring.mvc.mergingMvcRequestMappingLineMarkerProvider
+                implementation="com.liuzhihang.doc.view.integration.intellij.httpclient.spring.SpringJson5GutterProvider"/>
+    </extensions>
+</idea-plugin>

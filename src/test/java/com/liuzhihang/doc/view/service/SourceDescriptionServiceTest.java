@@ -5,16 +5,16 @@ import com.intellij.openapi.command.WriteCommandAction;
 import com.intellij.psi.PsiDocumentManager;
 import com.intellij.psi.PsiJavaFile;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.dto.Body;
+import com.liuzhihang.doc.view.constant.TranslationConstant;
+import com.liuzhihang.doc.view.dto.SchemaNode;
 import com.liuzhihang.doc.view.dto.DocDescription;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.utils.CustomPsiCommentUtils;
 import com.liuzhihang.doc.view.utils.DocViewUtils;
 
-import com.liuzhihang.doc.view.common.Consts;
 import com.liuzhihang.doc.view.config.EasyDocConfigComponent;
 import com.sun.net.httpserver.HttpServer;
 
@@ -37,9 +37,9 @@ public class SourceDescriptionServiceTest extends LightJavaCodeInsightFixtureTes
                 }
                 """);
         var method = type.getMethods()[0];
-        var doc = new DocView();
+        var doc = new CodeDocument();
         doc.setPsiMethod(method);
-        var param = new Param();
+        var param = new RequestParameter();
         param.setPsiElement(method.getParameterList().getParameters()[0]);
         param.setName("order");
         doc.setReqParamList(List.of(param));
@@ -68,9 +68,9 @@ public class SourceDescriptionServiceTest extends LightJavaCodeInsightFixtureTes
                  */
                 record Ticket(int count, String region) {}
                 """);
-        var doc = new DocView();
+        var doc = new CodeDocument();
         doc.setPsiClass(type);
-        var field = new Body();
+        var field = new SchemaNode();
         field.setName("count");
         field.setPsiElement(type.getRecordComponents()[0]);
         doc.getRespBody().setChildList(List.of(field));
@@ -117,10 +117,10 @@ public class SourceDescriptionServiceTest extends LightJavaCodeInsightFixtureTes
         var dto = myFixture.addClass("/** Keep DTO documentation. */ class OrderData {}");
         var service = myFixture.addClass("class Orders { void load(OrderData order) {} }");
         var method = service.getMethods()[0];
-        var doc = new DocView();
+        var doc = new CodeDocument();
         doc.setType(FrameworkEnum.DUBBO);
         doc.setPsiMethod(method);
-        var row = new Body();
+        var row = new SchemaNode();
         row.setName("order");
         row.setPsiElement(dto);
         doc.getReqBody().setChildList(List.of(row));
@@ -134,9 +134,9 @@ public class SourceDescriptionServiceTest extends LightJavaCodeInsightFixtureTes
 
     public void testModelCandidateUsesSelectedParameterAndWaitsForApply() throws Exception {
         var method = myFixture.addClass("class Orders { void load(long orderId) {} }").getMethods()[0];
-        var doc = new DocView();
+        var doc = new CodeDocument();
         doc.setPsiMethod(method);
-        var row = new Param();
+        var row = new RequestParameter();
         row.setName("orderId");
         row.setPsiElement(method.getParameterList().getParameters()[0]);
         doc.setReqParamList(List.of(row));
@@ -159,7 +159,7 @@ public class SourceDescriptionServiceTest extends LightJavaCodeInsightFixtureTes
         });
         server.start();
         try {
-            settings.setTranslator(Consts.OPENAI_GPT);
+            settings.setTranslator(TranslationConstant.OPENAI_GPT);
             settings.setOpenAiApiUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/v1");
             settings.setOpenAiApiKey("");
             var draft = SourceDescriptionService.capture(SourceDescriptionService.targets(doc).get(1));
@@ -205,10 +205,10 @@ public class SourceDescriptionServiceTest extends LightJavaCodeInsightFixtureTes
                 description.supplements().stream().map(DocDescription.Supplement::source).toList());
         assertTrue(description.supplementaryText().contains("PENDING"));
 
-        var body = new Body();
+        var body = new SchemaNode();
         body.setDescription(description);
         var cached = DtoSchemaCacheService.copyBody(body, null, false);
-        var row = DocViewData.buildBodyDataList(List.of(cached)).getFirst();
+        var row = DocumentTemplateModel.buildBodyDataList(List.of(cached)).getFirst();
         assertEquals(description, row.getDescription());
         assertEquals("Published state.", row.getDesc());
 
@@ -245,7 +245,7 @@ public class SourceDescriptionServiceTest extends LightJavaCodeInsightFixtureTes
 
     public void testStaleDraftDoesNotWrite() {
         var file = (PsiJavaFile) myFixture.configureByText("Orders.java", "class Orders { void load() {} }");
-        var doc = new DocView();
+        var doc = new CodeDocument();
         doc.setPsiMethod(file.getClasses()[0].getMethods()[0]);
         var draft = SourceDescriptionService.capture(SourceDescriptionService.targets(doc).getFirst());
         WriteCommandAction.runWriteCommandAction(getProject(), () ->

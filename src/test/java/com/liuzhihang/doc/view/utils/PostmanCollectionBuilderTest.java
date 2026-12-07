@@ -9,11 +9,11 @@ import static org.junit.Assert.*;
 
 public class PostmanCollectionBuilderTest {
     @Test public void createsImportableCollectionWithCommentedJsonAndRequestMetadata() {
-        DocView doc = new DocView("创建用户"); doc.setMethod("post"); doc.setPath("/users/{id}"); doc.setContentType(ContentTypeEnum.JSON);
-        Param id = new Param(); id.setName("id"); id.setExample("42");
-        Param query = new Param(); query.setName("search"); query.setExample("a & b"); query.setDesc("搜索条件"); doc.setReqParamList(List.of(id, query));
-        Header header = new Header(); header.setName("Authorization"); header.setValue("Bearer token"); header.setDesc("令牌"); doc.setHeaderList(List.of(header));
-        doc.setReqBodyExample("{\"name\":\"Alice\"}"); Body field = new Body(); field.setName("name"); field.setDesc("姓名"); doc.getReqBody().setChildList(List.of(field));
+        CodeDocument doc = new CodeDocument("创建用户"); doc.setMethod("post"); doc.setPath("/users/{id}"); doc.setContentType(ContentTypeEnum.JSON);
+        RequestParameter id = new RequestParameter(); id.setName("id"); id.setExample("42");
+        RequestParameter query = new RequestParameter(); query.setName("search"); query.setExample("a & b"); query.setDesc("搜索条件"); doc.setReqParamList(List.of(id, query));
+        RequestHeader header = new RequestHeader(); header.setName("Authorization"); header.setValue("Bearer token"); header.setDesc("令牌"); doc.setHeaderList(List.of(header));
+        doc.setReqBodyExample("{\"name\":\"Alice\"}"); SchemaNode field = new SchemaNode(); field.setName("name"); field.setDesc("姓名"); doc.getReqBody().setChildList(List.of(field));
         JsonObject collection = JsonParser.parseString(PostmanCollectionBuilder.build(doc)).getAsJsonObject();
         assertEquals("https://schema.getpostman.com/json/collection/v2.1.0/collection.json", collection.getAsJsonObject("info").get("schema").getAsString());
         JsonObject request = collection.getAsJsonArray("item").get(0).getAsJsonObject().getAsJsonObject("request");
@@ -25,8 +25,8 @@ public class PostmanCollectionBuilderTest {
         assertEquals("json", request.getAsJsonObject("body").getAsJsonObject("options").getAsJsonObject("raw").get("language").getAsString());
     }
     @Test public void formAndGetAreRepresentedAsStructuredParameters() {
-        DocView doc = new DocView("查询"); doc.setPath("/search"); doc.setMethod("POST"); doc.setContentType(ContentTypeEnum.FORM);
-        Param p = new Param(); p.setName("q"); p.setExample("hello & goodbye"); doc.setReqParamList(List.of(p));
+        CodeDocument doc = new CodeDocument("查询"); doc.setPath("/search"); doc.setMethod("POST"); doc.setContentType(ContentTypeEnum.FORM);
+        RequestParameter p = new RequestParameter(); p.setName("q"); p.setExample("hello & goodbye"); doc.setReqParamList(List.of(p));
         JsonObject req = JsonParser.parseString(PostmanCollectionBuilder.build(doc)).getAsJsonObject().getAsJsonArray("item").get(0).getAsJsonObject().getAsJsonObject("request");
         assertEquals("hello & goodbye", req.getAsJsonObject("body").getAsJsonArray("urlencoded").get(0).getAsJsonObject().get("value").getAsString());
         doc.setMethod("GET"); req = JsonParser.parseString(PostmanCollectionBuilder.build(doc)).getAsJsonObject().getAsJsonArray("item").get(0).getAsJsonObject().getAsJsonObject("request");

@@ -5,11 +5,11 @@ import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiJavaFile;
 import com.intellij.psi.PsiMethod;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.Header;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.RequestHeader;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import com.liuzhihang.doc.view.service.DocViewService;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
@@ -48,7 +48,7 @@ public final class SpringMarkdownContractTest extends LightJavaCodeInsightFixtur
         DocViewService service = DocViewService.getInstance(getProject(), controller);
         assertTrue(service instanceof SpringDocViewServiceImpl);
 
-        DocView docView = service.buildClassMethodDoc(controller, method);
+        CodeDocument docView = service.buildClassMethodDoc(controller, method);
 
         assertEquals("用户接口", docView.getDocTitle());
         assertEquals("查询用户", docView.getName());
@@ -58,26 +58,26 @@ public final class SpringMarkdownContractTest extends LightJavaCodeInsightFixtur
         assertEquals(ContentTypeEnum.FORM, docView.getContentType());
 
         assertEquals(1, docView.getHeaderList().size());
-        Header contentType = docView.getHeaderList().get(0);
+        RequestHeader contentType = docView.getHeaderList().get(0);
         assertEquals("Content-Type", contentType.getName());
         assertEquals("application/x-www-form-urlencoded", contentType.getValue());
         assertTrue(contentType.getRequired());
 
         assertEquals(1, docView.getReqParamList().size());
-        Param id = docView.getReqParamList().get(0);
+        RequestParameter id = docView.getReqParamList().get(0);
         assertEquals("id", id.getName());
         assertEquals("String", id.getType());
         assertTrue(id.getRequired());
         assertEquals("用户编号", id.getDesc());
 
         assertEquals(1, docView.getRespBody().getChildList().size());
-        Body name = docView.getRespBody().getChildList().get(0);
+        SchemaNode name = docView.getRespBody().getChildList().get(0);
         assertEquals("name", name.getName());
         assertEquals("String", name.getType());
         assertFalse(name.getRequired());
         assertEquals("用户名称", name.getDesc());
 
-        String markdown = DocViewData.markdownText(getProject(), docView);
+        String markdown = DocumentTemplateModel.markdownText(getProject(), docView);
         // Preserve the fork's extra table column, JSON5 comments and cURL in the default template.
         assertTrue(markdown.contains("|参数名|类型|必填|默认值|描述|版本|"));
         assertTrue(markdown.contains("// 用户名称"));

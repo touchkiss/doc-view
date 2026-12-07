@@ -1,7 +1,7 @@
 package com.liuzhihang.doc.view.config;
 
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.ui.GenerationRulesForm;
+import com.liuzhihang.doc.view.ui.settings.GenerationRulesForm;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import java.awt.Component;

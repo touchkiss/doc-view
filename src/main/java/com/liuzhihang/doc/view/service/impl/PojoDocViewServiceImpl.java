@@ -3,7 +3,7 @@ package com.liuzhihang.doc.view.service.impl;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiMethod;
 import com.liuzhihang.doc.view.dto.DocDescription;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
 import com.liuzhihang.doc.view.service.DocViewService;
 import com.liuzhihang.doc.view.utils.CustomPsiCommentUtils;
@@ -31,18 +31,18 @@ public class PojoDocViewServiceImpl implements DocViewService {
 
     @NotNull
     @Override
-    public List<DocView> buildClassDoc(@NotNull PsiClass psiClass) {
+    public List<CodeDocument> buildClassDoc(@NotNull PsiClass psiClass) {
 
-        List<DocView> docViewList = new LinkedList<>();
+        List<CodeDocument> docViewList = new LinkedList<>();
         docViewList.add(buildClassMethodDoc(psiClass, null));
         return docViewList;
     }
 
     @NotNull
     @Override
-    public DocView buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
+    public CodeDocument buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
 
-        DocView docView = new DocView();
+        CodeDocument docView = new CodeDocument();
         docView.setPsiClass(psiClass);
         String title = DocViewUtils.getTitle(psiClass);
         if (ProtoUtils.isProto(psiClass)) {

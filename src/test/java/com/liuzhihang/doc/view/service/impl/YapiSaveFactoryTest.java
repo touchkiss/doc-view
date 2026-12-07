@@ -3,10 +3,10 @@ package com.liuzhihang.doc.view.service.impl;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.liuzhihang.doc.view.config.YApiSettings;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.Header;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.RequestHeader;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import com.liuzhihang.doc.view.integration.dto.YApiCat;
 import com.liuzhihang.doc.view.integration.dto.YapiSave;
@@ -59,19 +59,19 @@ public class YapiSaveFactoryTest {
         return category;
     }
 
-    private static DocView httpDocument() {
-        Header header = new Header();
+    private static CodeDocument httpDocument() {
+        RequestHeader header = new RequestHeader();
         header.setName("X-Trace");
         header.setValue("trace-id");
         header.setDesc("追踪标识");
         header.setRequired(true);
-        Param query = new Param();
+        RequestParameter query = new RequestParameter();
         query.setName("page");
         query.setType("Integer");
         query.setExample("1");
         query.setDesc("页码");
         query.setRequired(false);
-        DocView document = new DocView();
+        CodeDocument document = new CodeDocument();
         document.setDocTitle("订单");
         document.setName("创建订单");
         document.setDesc("创建订单");
@@ -87,8 +87,8 @@ public class YapiSaveFactoryTest {
         return document;
     }
 
-    private static Body body(String name, String type, boolean required) {
-        Body body = new Body();
+    private static SchemaNode body(String name, String type, boolean required) {
+        SchemaNode body = new SchemaNode();
         body.setName(name);
         body.setType(type);
         body.setRequired(required);

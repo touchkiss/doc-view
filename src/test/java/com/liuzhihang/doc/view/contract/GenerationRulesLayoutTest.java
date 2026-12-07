@@ -7,8 +7,8 @@ import com.intellij.ui.TitledSeparator;
 import com.intellij.ui.components.JBTextArea;
 import com.intellij.util.ui.UIUtil;
 import com.liuzhihang.doc.view.config.Settings;
-import com.liuzhihang.doc.view.ui.GenerationRulesForm;
-import com.liuzhihang.doc.view.ui.SettingsForm;
+import com.liuzhihang.doc.view.ui.settings.GenerationRulesForm;
+import com.liuzhihang.doc.view.ui.settings.SettingsForm;
 
 import javax.swing.JCheckBox;
 import javax.swing.JPanel;

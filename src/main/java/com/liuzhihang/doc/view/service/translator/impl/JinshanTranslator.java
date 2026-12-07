@@ -7,7 +7,7 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.annotation.JSONField;
 
 import com.intellij.psi.PsiElement;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
+import com.liuzhihang.doc.view.utils.HttpUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -23,7 +23,7 @@ public class JinshanTranslator extends AbstractTranslator {
     @Override
     public String translateEn2Ch(String text, PsiElement psiElement) {
         try {
-            JinshanResponse response = JSON.parseObject(HttpUtil.get(String.format(URL, HttpUtil.encode(text)),
+            JinshanResponse response = JSON.parseObject(HttpUtils.getTranslation(String.format(URL, HttpUtils.encode(text)),
                 getConfig().getTimeout()), JinshanResponse.class);
             return Objects.requireNonNull(response).getSymbols().get(0).getParts().get(0).getMeans().get(0);
         } catch (Exception _) {

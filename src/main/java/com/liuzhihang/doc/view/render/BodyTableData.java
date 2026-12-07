@@ -1,7 +1,7 @@
 package com.liuzhihang.doc.view.render;
 
 import com.intellij.openapi.progress.ProgressManager;
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -13,19 +13,19 @@ final class BodyTableData {
     private BodyTableData() {
     }
 
-    static List<DocViewParamData> project(List<DocViewParamData> rows) {
+    static List<DocumentParameterRow> project(List<DocumentParameterRow> rows) {
         return project(rows, "", "", true);
     }
 
-    private static List<DocViewParamData> project(List<DocViewParamData> rows,
+    private static List<DocumentParameterRow> project(List<DocumentParameterRow> rows,
                                                   String sourceParentPrefix,
                                                   String visibleParentPrefix,
                                                   boolean topLevel) {
-        List<DocViewParamData> visible = new ArrayList<>();
+        List<DocumentParameterRow> visible = new ArrayList<>();
         if (rows == null) {
             return visible;
         }
-        for (DocViewParamData row : rows) {
+        for (DocumentParameterRow row : rows) {
             ProgressManager.checkCanceled();
             String sourcePrefix = StringUtils.defaultString(row.getPrefixSymbol2());
             // Container type flags also occur on real fork fields; only explicit synthetic nodes disappear.
@@ -37,7 +37,7 @@ final class BodyTableData {
                     ? sourcePrefix.substring(sourceParentPrefix.length()) : sourcePrefix;
             String visiblePrefix = topLevel ? "" : visibleParentPrefix + levelPrefix;
 
-            DocViewParamData copy = new DocViewParamData();
+            DocumentParameterRow copy = new DocumentParameterRow();
             copy.setPsiElement(row.getPsiElement());
             copy.setName(row.getName());
             copy.setType(row.getType());

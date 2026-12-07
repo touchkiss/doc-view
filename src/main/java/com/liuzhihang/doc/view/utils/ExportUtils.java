@@ -8,9 +8,8 @@ import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.liuzhihang.doc.view.DocViewBundle;
 import com.liuzhihang.doc.view.config.Settings;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.render.DocumentMarkdownRenderer;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
 
 import java.io.File;
 import java.io.IOException;
@@ -50,9 +49,9 @@ public class ExportUtils {
             }
             try {
                 FileUtil.writeToFile(file, markdownText);
-                DocViewNotification.notifyInfo(project, DocViewBundle.message("notify.export.success"));
+                NotificationUtil.notifyInfo(project, DocViewBundle.message("notify.export.success"));
             } catch (IOException ioException) {
-                DocViewNotification.notifyError(project, DocViewBundle.message(EXPORT_FAILURE_MESSAGE));
+                NotificationUtil.notifyError(project, DocViewBundle.message(EXPORT_FAILURE_MESSAGE));
             }
 
         }
@@ -60,13 +59,13 @@ public class ExportUtils {
 
     }
 
-    public static void batchExportMarkdown(Project project, String className, Supplier<List<DocView>> docViewSupplier) {
+    public static void batchExportMarkdown(Project project, String className, Supplier<List<CodeDocument>> docViewSupplier) {
         boolean merge = Boolean.TRUE.equals(Settings.getInstance(project).getMergeExport());
         DocViewBackgroundTasks.runReadTask(project, DocViewBundle.message("task.docview.export.prepare"), true,
                 indicator -> renderBatch(project, className, docViewSupplier.get(), merge, indicator),
                 files -> {
                     if (files.isEmpty()) {
-                        DocViewNotification.notifyInfo(project, DocViewBundle.message("notify.export.batch.empty"));
+                        NotificationUtil.notifyInfo(project, DocViewBundle.message("notify.export.batch.empty"));
                         return;
                     }
                     FileChooserDescriptor fileChooserDescriptor = FileChooserDescriptorFactory.createSingleFolderDescriptor();
@@ -88,17 +87,17 @@ public class ExportUtils {
                             indicator -> {
                                 BatchMarkdownExportWriter.write(outputDirectory, files, indicator);
                                 DocViewBackgroundTasks.invokeLater(project,
-                                        () -> DocViewNotification.notifyInfo(project,
+                                        () -> NotificationUtil.notifyInfo(project,
                                                 DocViewBundle.message("notify.export.success")));
-                            }, throwable -> DocViewNotification.notifyError(project,
+                            }, throwable -> NotificationUtil.notifyError(project,
                                     DocViewBundle.message(EXPORT_FAILURE_MESSAGE)));
-                }, throwable -> DocViewNotification.notifyError(project,
+                }, throwable -> NotificationUtil.notifyError(project,
                         DocViewBundle.message(EXPORT_FAILURE_MESSAGE)));
     }
 
     static List<BatchMarkdownExportFile> renderBatch(Project project,
                                                      String className,
-                                                     List<DocView> docViews,
+                                                     List<CodeDocument> docViews,
                                                      boolean merge,
                                                      com.intellij.openapi.progress.ProgressIndicator indicator) {
         if (docViews.isEmpty()) {
@@ -107,13 +106,13 @@ public class ExportUtils {
         Map<String, StringBuilder> markdownByFileName = new LinkedHashMap<>();
         if (merge) {
             StringBuilder combined = new StringBuilder();
-            for (DocView docView : docViews) {
+            for (CodeDocument docView : docViews) {
                 indicator.checkCanceled();
                 combined.append(DocumentMarkdownRenderer.render(project, docView));
             }
             markdownByFileName.put(safeFileBase(className) + ".md", combined);
         } else {
-            for (DocView docView : docViews) {
+            for (CodeDocument docView : docViews) {
                 indicator.checkCanceled();
                 String fileName = safeFileBase(String.valueOf(docView.getName())) + ".md";
                 markdownByFileName.computeIfAbsent(fileName, ignored -> new StringBuilder())

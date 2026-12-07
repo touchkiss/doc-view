@@ -21,10 +21,10 @@ import com.liuzhihang.doc.view.ui.settings.TemplateConfigurable;
 import com.liuzhihang.doc.view.config.TemplateSettings;
 import com.liuzhihang.doc.view.config.YApiSettings;
 import com.liuzhihang.doc.view.config.YuQueSettings;
-import com.liuzhihang.doc.view.ui.ShowDocSettingForm;
-import com.liuzhihang.doc.view.ui.TemplateSettingForm;
-import com.liuzhihang.doc.view.ui.YApiSettingForm;
-import com.liuzhihang.doc.view.ui.YuQueSettingForm;
+import com.liuzhihang.doc.view.ui.settings.ShowDocSettingForm;
+import com.liuzhihang.doc.view.ui.settings.TemplateSettingForm;
+import com.liuzhihang.doc.view.ui.settings.YApiSettingForm;
+import com.liuzhihang.doc.view.ui.settings.YuQueSettingForm;
 
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
@@ -176,7 +176,7 @@ public final class ConfigurationExperienceTest extends LightJavaCodeInsightFixtu
     }
 
     public void testSharedSettingsGuideBaseTargetsMaster() throws Exception {
-        var base = com.liuzhihang.doc.view.ui.SettingsGuideHelp.class.getDeclaredField("GUIDE_BASE_URL");
+        var base = com.liuzhihang.doc.view.ui.settings.SettingsGuideHelp.class.getDeclaredField("GUIDE_BASE_URL");
         base.setAccessible(true);
         assertEquals("https://github.com/liuzhihang/doc-view/blob/master", base.get(null));
     }

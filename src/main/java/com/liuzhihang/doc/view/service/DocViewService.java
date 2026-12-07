@@ -4,7 +4,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiMethod;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.exception.DocViewException;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.jetbrains.annotations.NotNull;
@@ -43,12 +43,12 @@ public interface DocViewService {
      * @return DocView 列表
      */
     @NotNull
-    default List<DocView> buildDoc(@NotNull PsiClass targetClass, PsiMethod targetMethod) {
+    default List<CodeDocument> buildDoc(@NotNull PsiClass targetClass, PsiMethod targetMethod) {
 
         if (targetMethod != null && checkMethod(targetMethod)) {
-            DocView docView = buildClassMethodDoc(targetClass, targetMethod);
+            CodeDocument docView = buildClassMethodDoc(targetClass, targetMethod);
 
-            List<DocView> docViewList = new LinkedList<>();
+            List<CodeDocument> docViewList = new LinkedList<>();
             docViewList.add(docView);
 
             return docViewList;
@@ -57,11 +57,11 @@ public interface DocViewService {
         // 每个方法都要生成
         if (targetMethod == null) {
             // 生成文档列表
-            List<DocView> docViews = buildClassDoc(targetClass);
+            List<CodeDocument> docViews = buildClassDoc(targetClass);
             // 处理重复的名字, 如果名字重复，则在后缀加上随机数
-            Set<String> nameSet = docViews.stream().map(DocView::getName).collect(Collectors.toSet());
+            Set<String> nameSet = docViews.stream().map(CodeDocument::getName).collect(Collectors.toSet());
             for (int i = 0; i < docViews.size(); i++) {
-                DocView docView = docViews.get(i);
+                CodeDocument docView = docViews.get(i);
                 String currentName = docView.getName();
                 if (nameSet.contains(currentName)) {
                     nameSet.remove(currentName);
@@ -91,7 +91,7 @@ public interface DocViewService {
      * @param psiClass
      * @return
      */
-    List<DocView> buildClassDoc(@NotNull PsiClass psiClass);
+    List<CodeDocument> buildClassDoc(@NotNull PsiClass psiClass);
 
     /**
      * 构造方法文档
@@ -100,6 +100,6 @@ public interface DocViewService {
      * @param psiMethod 当前方法
      * @return 文档
      */
-    @NotNull DocView buildClassMethodDoc(PsiClass psiClass, @NotNull PsiMethod psiMethod);
+    @NotNull CodeDocument buildClassMethodDoc(PsiClass psiClass, @NotNull PsiMethod psiMethod);
 
 }

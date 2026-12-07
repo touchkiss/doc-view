@@ -5,9 +5,9 @@ import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.data.DocViewDataKeys;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.ui.DocViewDataKeys;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import org.jetbrains.annotations.NotNull;
 
 import java.awt.*;
@@ -27,7 +27,7 @@ public class PreviewRightCopyAction extends AnAction {
         // 获取当前project对象
         Project project = e.getProject();
         JBPopup popup = e.getData(DocViewDataKeys.PREVIEW_POPUP);
-        DocView currentDocView = e.getData(DocViewDataKeys.PREVIEW_CURRENT_DOC_VIEW);
+        CodeDocument currentDocView = e.getData(DocViewDataKeys.PREVIEW_CURRENT_DOC_VIEW);
         String currentMarkdownText = e.getData(DocViewDataKeys.PREVIEW_MARKDOWN_TEXT);
 
         if (popup == null || project == null || currentDocView == null || currentMarkdownText == null) {
@@ -38,7 +38,7 @@ public class PreviewRightCopyAction extends AnAction {
         Clipboard clipboard = Toolkit.getDefaultToolkit().getSystemClipboard();
         clipboard.setContents(selection, selection);
 
-        DocViewNotification.notifyInfo(project, DocViewBundle.message("notify.copy.success", currentDocView.getName()));
+        NotificationUtil.notifyInfo(project, DocViewBundle.message("notify.copy.success", currentDocView.getName()));
 
     }
 

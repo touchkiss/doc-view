@@ -1,8 +1,8 @@
 package com.liuzhihang.doc.view.utils;
 
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.Header;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.RequestHeader;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -26,7 +26,7 @@ public final class CurlUtils {
     /**
      * 构建 curl 命令 (不含 Markdown 代码块围栏).
      */
-    public static String build(DocView docView) {
+    public static String build(CodeDocument docView) {
         if (docView == null) {
             return "";
         }
@@ -36,7 +36,7 @@ public final class CurlUtils {
             return "";
         }
 
-        UrlBuildResult urlResult = buildUrl(docView, path);
+        UrlBuildResult urlResult = buildUrl(docView);
         List<String> parts = new ArrayList<>();
         parts.add("curl -X " + method.toUpperCase(Locale.ROOT));
         parts.add("'" + urlResult.url + "'");
@@ -47,11 +47,11 @@ public final class CurlUtils {
         return formatCommand(parts);
     }
 
-    private static void appendHeaders(DocView docView, List<String> parts) {
+    private static void appendHeaders(CodeDocument docView, List<String> parts) {
         if (CollectionUtils.isEmpty(docView.getHeaderList())) {
             return;
         }
-        for (Header header : docView.getHeaderList()) {
+        for (RequestHeader header : docView.getHeaderList()) {
             if (header == null || StringUtils.isBlank(header.getName())) {
                 continue;
             }
@@ -60,7 +60,7 @@ public final class CurlUtils {
         }
     }
 
-    private static void appendBody(DocView docView, String method, List<Param> formBodyParams, List<String> parts) {
+    private static void appendBody(CodeDocument docView, String method, List<RequestParameter> formBodyParams, List<String> parts) {
         if (!isBodyMethod(method)) {
             return;
         }
@@ -80,9 +80,9 @@ public final class CurlUtils {
         appendFormBody(docView.getReqFormExample(), formBodyParams, parts);
     }
 
-    private static void appendFormBody(String formExample, List<Param> params, List<String> parts) {
+    private static void appendFormBody(String formExample, List<RequestParameter> params, List<String> parts) {
         if (!params.isEmpty()) {
-            for (Param param : params) {
+            for (RequestParameter param : params) {
                 String name = param.getName();
                 if (StringUtils.isBlank(name)) {
                     continue;
@@ -110,26 +110,14 @@ public final class CurlUtils {
         return false;
     }
 
-    private static UrlBuildResult buildUrl(DocView docView, String path) {
-        List<Param> params = docView.getReqParamList() != null ? docView.getReqParamList() : List.of();
-        List<Param> nonPathParams = new ArrayList<>();
-
-        for (Param param : params) {
-            if (param == null || StringUtils.isBlank(param.getName())) {
-                continue;
-            }
-            String placeholder = "{" + param.getName() + "}";
-            if (path.contains(placeholder)) {
-                path = path.replace(placeholder, StringUtils.defaultString(param.getExample()));
-            } else {
-                nonPathParams.add(param);
-            }
-        }
+    private static UrlBuildResult buildUrl(CodeDocument docView) {
+        var example = RequestExamplePath.resolve(docView);
+        List<RequestParameter> nonPathParams = example.remaining();
 
         boolean queryOnUrl = !isBodyMethod(docView.getMethod()) || docView.getContentType() == ContentTypeEnum.JSON;
 
-        StringBuilder url = new StringBuilder("{{host}}").append(path);
-        List<Param> formBodyParams = new ArrayList<>();
+        StringBuilder url = new StringBuilder("{{host}}").append(example.path());
+        List<RequestParameter> formBodyParams = new ArrayList<>();
 
         if (queryOnUrl && !nonPathParams.isEmpty()) {
             url.append("?");
@@ -141,12 +129,12 @@ public final class CurlUtils {
         return new UrlBuildResult(url.toString(), formBodyParams);
     }
 
-    private static void appendQueryParameters(StringBuilder url, List<Param> params) {
+    private static void appendQueryParameters(StringBuilder url, List<RequestParameter> params) {
         for (int i = 0; i < params.size(); i++) {
             if (i > 0) {
                 url.append("&");
             }
-            Param param = params.get(i);
+            RequestParameter param = params.get(i);
             url.append(param.getName()).append("=").append(StringUtils.defaultString(param.getExample()));
         }
     }
@@ -183,9 +171,9 @@ public final class CurlUtils {
 
     private static final class UrlBuildResult {
         private final String url;
-        private final List<Param> formBodyParams;
+        private final List<RequestParameter> formBodyParams;
 
-        private UrlBuildResult(String url, List<Param> formBodyParams) {
+        private UrlBuildResult(String url, List<RequestParameter> formBodyParams) {
             this.url = url;
             this.formBodyParams = formBodyParams;
         }

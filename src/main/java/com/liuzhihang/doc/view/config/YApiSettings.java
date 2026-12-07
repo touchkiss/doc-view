@@ -19,6 +19,8 @@ import org.jetbrains.annotations.Nullable;
 @State(name = "DocViewYApiSettingsComment", storages = {@Storage("DocViewYApiSettings.xml")})
 public class YApiSettings implements PersistentStateComponent<YApiSettings> {
 
+    private String profileId;
+
     private String url;
 
     private Long projectId;
@@ -30,6 +32,15 @@ public class YApiSettings implements PersistentStateComponent<YApiSettings> {
         return project.getService(YApiSettings.class);
     }
 
+    public synchronized YApiSettings snapshot() {
+        YApiSettings value = new YApiSettings();
+        value.profileId = profileId;
+        value.projectId = projectId;
+        value.url = url;
+        value.token = token;
+        return value;
+    }
+
     @Override
     public @Nullable
     YApiSettings getState() {
@@ -37,7 +48,7 @@ public class YApiSettings implements PersistentStateComponent<YApiSettings> {
     }
 
     @Override
-    public void loadState(@NotNull YApiSettings state) {
+    public synchronized void loadState(@NotNull YApiSettings state) {
 
         XmlSerializerUtil.copyBean(state, this);
     }

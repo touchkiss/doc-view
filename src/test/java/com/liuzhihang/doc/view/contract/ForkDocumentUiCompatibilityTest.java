@@ -8,14 +8,14 @@ import com.intellij.util.ui.ListTableModel;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.config.TemplateSettings;
 import com.liuzhihang.doc.view.config.UrlRewriteRule;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
-import com.liuzhihang.doc.view.ui.GenerationRulesForm;
-import com.liuzhihang.doc.view.ui.SettingsForm;
-import com.liuzhihang.doc.view.ui.TemplatePreviewRenderer;
-import com.liuzhihang.doc.view.ui.TemplateSettingForm;
+import com.liuzhihang.doc.view.ui.settings.GenerationRulesForm;
+import com.liuzhihang.doc.view.ui.settings.SettingsForm;
+import com.liuzhihang.doc.view.ui.settings.TemplatePreviewRenderer;
+import com.liuzhihang.doc.view.ui.settings.TemplateSettingForm;
 import org.jdom.Element;
 import com.intellij.util.xmlb.XmlSerializer;
 
@@ -46,38 +46,51 @@ public final class ForkDocumentUiCompatibilityTest extends LightJavaCodeInsightF
     }
 
     public void testEmptyCurlDocumentKeepsTheExistingPsiFreeNoOutputBehavior() {
-        assertEquals("", DocViewData.curlMarkdown(new DocView("empty")));
-        assertEquals("", DocViewData.curlMarkdown(null));
+        assertEquals("", DocumentTemplateModel.curlMarkdown(new CodeDocument("empty")));
+        assertEquals("", DocumentTemplateModel.curlMarkdown(null));
     }
 
     public void testPsiFreeSnapshotKeepsBusinessCollectionJson5AndMarkdown() {
         Settings settings = Settings.getInstance(getProject());
         settings.setSeparateParam(false);
         settings.setCurlDocHost("https://docs.example.invalid");
-        Body numbers = body("numbers", "List<Integer>", "1", "number\nlist");
+        SchemaNode numbers = body("numbers", "List<Integer>", "1", "number\nlist");
         numbers.setCollection(true);
-        Body nested = body("payload", "Payload", "", "");
+        SchemaNode nested = body("payload", "Payload", "", "payload details");
         nested.getChildList().add(body("element", "String", "value", "real element field"));
-        DocView doc = document(numbers, nested);
-        DocViewData data = new DocViewData(getProject(), doc);
+        CodeDocument doc = document(numbers, nested, body("count", "int", "2", ""));
+        doc.getReqBody().setChildList(doc.getRespBody().getChildList());
+        DocumentTemplateModel data = new DocumentTemplateModel(getProject(), doc);
         assertTrue(data.getResponseParam(), data.getResponseParam().contains("|numbers|List<Integer>|"));
         assertTrue(data.getResponseParam(), data.getResponseParam().contains("number<br>list"));
-        assertTrue(data.getResponseJson5(), data.getResponseJson5().contains("\"numbers\": [1]"));
-        assertTrue(data.getResponseJson5(), data.getResponseJson5().contains("\"element\": \"value\""));
+        String expectedJson5 = """
+                {
+                    // number
+                    // list
+                    "numbers": [1],
+                    // payload details
+                    "payload": {
+                        // real element field
+                        "element": "value"
+                    },
+                    "count": 2
+                }""";
+        assertEquals(expectedJson5, data.getRequestJson5());
+        assertEquals(expectedJson5, data.getResponseJson5());
         assertTrue(data.getCurlExample(), data.getCurlExample().contains("https://docs.example.invalid/fork"));
         assertTrue(data.getResponseParamDataList().get(0).isCollection());
         assertEquals(2, data.getResponseParamDataList().get(1).getChildList().get(0).getTabCount());
     }
 
     public void testOnlyExplicitSyntheticRowsDisappearAndRawTemplateTreeRemains() {
-        Body items = body("items", "List<Item>", "", "");
+        SchemaNode items = body("items", "List<Item>", "", "");
         items.setCollection(true);
-        Body synthetic = body("element", "Item", "", "");
+        SchemaNode synthetic = body("element", "Item", "", "");
         synthetic.setCollection(true);
         synthetic.setSyntheticContainerNode(true);
         synthetic.getChildList().add(body("value", "String", "sample", "real field"));
         items.getChildList().add(synthetic);
-        DocViewData data = new DocViewData(getProject(), document(items));
+        DocumentTemplateModel data = new DocumentTemplateModel(getProject(), document(items));
         assertTrue(data.getResponseParam(), data.getResponseParam().contains("|items|List<Item>|"));
         assertTrue(data.getResponseParam(), data.getResponseParam().contains("value|String|"));
         assertFalse(data.getResponseParam(), data.getResponseParam().contains("element|Item|"));
@@ -174,8 +187,8 @@ public final class ForkDocumentUiCompatibilityTest extends LightJavaCodeInsightF
         });
     }
 
-    private static Body body(String name, String type, String example, String description) {
-        Body body = new Body();
+    private static SchemaNode body(String name, String type, String example, String description) {
+        SchemaNode body = new SchemaNode();
         body.setName(name);
         body.setType(type);
         body.setExample(example);
@@ -184,8 +197,8 @@ public final class ForkDocumentUiCompatibilityTest extends LightJavaCodeInsightF
         return body;
     }
 
-    private static DocView document(Body... rows) {
-        DocView doc = new DocView("fork");
+    private static CodeDocument document(SchemaNode... rows) {
+        CodeDocument doc = new CodeDocument("fork");
         doc.setType(FrameworkEnum.SPRING);
         doc.setMethod("GET");
         doc.setPath("/fork");

@@ -1,7 +1,7 @@
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
         <applicationService serviceInterface="com.liuzhihang.doc.view.service.KdocSupport"
-                            serviceImplementation="com.liuzhihang.doc.view.kdoc.KdocSupportImpl"/>
+                            serviceImplementation="com.liuzhihang.doc.view.service.impl.KdocSupportImpl"/>
         <applicationService serviceImplementation="com.liuzhihang.doc.view.kdoc.service.KdocGeneratorServiceImpl"/>
         <applicationService serviceImplementation="com.liuzhihang.doc.view.kdoc.service.variable.KdocVariableGeneratorService"/>
         <applicationConfigurable parentId="easydoc.common.settings" id="easydoc.kdoc.settings" displayName="Kotlin 注释" instance="com.liuzhihang.doc.view.ui.settings.kdoc.KdocSettingsConfigurable">

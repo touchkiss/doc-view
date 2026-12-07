@@ -45,14 +45,15 @@ dependencies {
     implementation 'org.apache.commons:commons-lang3:3.20.0'
     implementation 'commons-io:commons-io:2.22.0'
     implementation 'com.auth0:java-jwt:4.4.0'
+    constraints {
+        implementation('com.fasterxml.jackson.core:jackson-annotations:2.20') {
+            because 'IDEA 263 requires JsonFormat.Shape.POJO; java-jwt requests older annotations'
+        }
+    }
     implementation 'org.apache.groovy:groovy:4.0.32'
     implementation group: 'org.commonmark', name: 'commonmark', version: '0.29.0'
     implementation 'de.marhali:json5-java:3.0.0'
     implementation group: 'org.apache.commons', name: 'commons-collections4', version: '4.5.0'
-    implementation('io.modelcontextprotocol.sdk:mcp-core:2.0.0') {
-        exclude group: 'jakarta.servlet', module: 'jakarta.servlet-api'
-    }
-    implementation 'io.modelcontextprotocol.sdk:mcp-json-jackson3:2.0.0'
     annotationProcessor group: 'org.projectlombok', name: 'lombok', version: '1.18.42'
     testCompileOnly group: 'io.swagger.core.v3', name: 'swagger-annotations', version: '2.2.54'
 
@@ -62,6 +63,7 @@ dependencies {
         testFramework TestFrameworkType.Platform.INSTANCE
         testFramework TestFrameworkType.Plugin.Java.INSTANCE
 
+        bundledPlugin('com.intellij.mcpServer')
         bundledPlugin('com.intellij.java')
         bundledPlugin('org.jetbrains.kotlin')
         bundledPlugin('com.intellij.xml')
@@ -81,6 +83,11 @@ dependencies {
         // Proto is installed separately in IDEA 2026.3; reuse the local compatible plugin.
         localPlugin(localProtoPlugin)
         bundledPlugin('com.jetbrains.restClient')
+        bundledPlugin('com.intellij.spring.mvc')
+        // Spring Web's required modules are supplied by separate bundled plugins in the IDE sandbox.
+        bundledPlugin('com.intellij.spring')
+        bundledPlugin('com.intellij.database')
+        bundledPlugin('com.intellij.grid')
         bundledPlugin('com.intellij.modules.json')
         bundledModule('org.intellij.intelliLang')
         bundledPlugin('com.intellij.platform.serviceView')
@@ -193,7 +200,7 @@ intellijPlatformTesting {
             systemProperty 'java.awt.headless', 'true'
             systemProperty 'docview.test.http.disabled', 'true'
             filter {
-                includeTestsMatching 'com.liuzhihang.doc.view.httpclient.idea.DocViewHttpClientAvailabilityTest'
+                includeTestsMatching 'com.liuzhihang.doc.view.integration.intellij.httpclient.DocViewHttpClientAvailabilityTest'
             }
         }
     }

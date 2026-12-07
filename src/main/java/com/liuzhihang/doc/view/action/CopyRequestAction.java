@@ -3,10 +3,10 @@ package com.liuzhihang.doc.view.action;
 import com.intellij.openapi.ide.CopyPasteManager;
 import com.liuzhihang.doc.view.utils.DocViewBackgroundTasks;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.service.DocViewService;
-import com.liuzhihang.doc.view.utils.SpringPsiUtils;
+import com.liuzhihang.doc.view.service.spring.SpringEndpoints;
 
 import java.awt.datatransfer.StringSelection;
 
@@ -18,7 +18,7 @@ abstract class CopyRequestAction extends AbstractAction {
 
     @Override
     protected final boolean supports(DocumentTarget target) {
-        return target.method() != null && SpringPsiUtils.isSpringMethod(target.method());
+        return target.method() != null && SpringEndpoints.isHandler(target.method());
     }
 
     @Override
@@ -34,12 +34,12 @@ abstract class CopyRequestAction extends AbstractAction {
             return documents.isEmpty() ? "" : render(target, documents.getFirst());
         }, text -> {
             if (text == null || text.isBlank()) {
-                DocViewNotification.notifyError(project, DocViewBundle.message("notify.copy.curl.empty"));
+                NotificationUtil.notifyError(project, DocViewBundle.message("notify.copy.curl.empty"));
                 return;
             }
             CopyPasteManager.getInstance().setContents(new StringSelection(text));
-            DocViewNotification.notifyInfo(project, message);
-        }, error -> DocViewNotification.notifyError(project, "生成请求失败：" + error.getMessage()));
+            NotificationUtil.notifyInfo(project, message);
+        }, error -> NotificationUtil.notifyError(project, "生成请求失败：" + error.getMessage()));
     }
 
     /**
@@ -48,7 +48,7 @@ abstract class CopyRequestAction extends AbstractAction {
      * @param document parsed document
      * @return request example
      */
-    protected abstract String render(DocumentTarget target, DocView document);
+    protected abstract String render(DocumentTarget target, CodeDocument document);
 
     /**
      * Returns the notification shown after copying succeeds.

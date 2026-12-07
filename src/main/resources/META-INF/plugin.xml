@@ -21,15 +21,20 @@
     <!-- Native HTTP enhancement is part of Doc View, activated only when HTTP Client is enabled. -->
     <depends optional="true" config-file="doc-view-http-client.xml">com.jetbrains.restClient</depends>
 
+    <depends optional="true" config-file="doc-view-mcp.xml">com.intellij.mcpServer</depends>
     <depends optional="true" config-file="doc-view-kdoc.xml">org.jetbrains.kotlin</depends>
+
+    <extensions defaultExtensionNs="org.jetbrains.kotlin">
+        <supportsKotlinPluginMode supportsK2="true"/>
+    </extensions>
 
     <extensions defaultExtensionNs="com.intellij">
         <applicationService serviceImplementation="com.liuzhihang.doc.view.config.EasyDocConfigComponent"/>
-        <applicationService serviceImplementation="com.liuzhihang.doc.view.javadoc.service.JavaDocGeneratorServiceImpl"/>
+        <applicationService serviceImplementation="com.liuzhihang.doc.view.service.javadoc.JavaDocGeneratorServiceImpl"/>
         <applicationService serviceImplementation="com.liuzhihang.doc.view.service.WriterService"/>
         <applicationService serviceImplementation="com.liuzhihang.doc.view.service.PackageInfoService"/>
         <applicationService serviceImplementation="com.liuzhihang.doc.view.service.translator.TranslatorService"/>
-        <applicationService serviceImplementation="com.liuzhihang.doc.view.javadoc.service.variable.JavadocVariableGeneratorService"/>
+        <applicationService serviceImplementation="com.liuzhihang.doc.view.service.javadoc.variable.JavadocVariableGeneratorService"/>
         <applicationService serviceImplementation="com.liuzhihang.doc.view.service.gpt.GptService"/>
 
         <applicationConfigurable id="easydoc.common.settings" parentId="liuzhihang.api.doc.SettingsConfigurable" displayName="源码注释与 AI" instance="com.liuzhihang.doc.view.ui.settings.CommonSettingsConfigurable"/>
@@ -42,9 +47,7 @@
 
 
         <!-- Add your extensions here -->
-        <!--Application 级别配置-->
-        <applicationService serviceImplementation="com.liuzhihang.doc.view.config.ApplicationSettings"/>
-        <applicationService serviceImplementation="com.liuzhihang.doc.view.mcp.McpServerService"/>
+        <applicationService serviceImplementation="com.liuzhihang.doc.view.config.YApiProfiles"/>
         <!-- 一个项目一个设置 -->
         <projectService serviceImplementation="com.liuzhihang.doc.view.config.Settings"/>
         <projectService serviceImplementation="com.liuzhihang.doc.view.config.WindowSettings"/>
@@ -67,8 +70,6 @@
         <applicationService serviceImplementation="com.liuzhihang.doc.view.service.impl.YuQueServiceImpl"/>
         <applicationService serviceImplementation="com.liuzhihang.doc.view.integration.impl.YuQueFacadeServiceImpl"/>
 
-        <postStartupActivity implementation="com.liuzhihang.doc.view.mcp.McpStartupActivity"/>
-
         <!-- provider -->
         <codeInsight.lineMarkerProvider language="JAVA"
                                         implementationClass="com.liuzhihang.doc.view.provider.DocViewLineMarkerProvider"/>
@@ -79,11 +80,6 @@
                              parentId="tools"
                              bundle="messages.DocViewBundle" key="settings.page.root"
                              nonDefaultProject="true"/>
-
-        <applicationConfigurable instance="com.liuzhihang.doc.view.ui.settings.McpSettingsConfigurable"
-                                 id="liuzhihang.api.doc.McpSettingsConfigurable"
-                                 parentId="liuzhihang.api.doc.IntegrationSettingsConfigurable"
-                                 displayName="MCP 服务"/>
 
         <projectConfigurable instance="com.liuzhihang.doc.view.ui.settings.GenerationRulesConfigurable"
                              id="liuzhihang.api.doc.GenerationRulesConfigurable"
@@ -134,9 +130,9 @@
         <notificationGroup id="doc-view.NotificationGroup" displayType="BALLOON"/>
 
         <!-- xml 解析的扩展, 解析 SpringBeans-->
-        <dom.fileMetaData implementation="com.liuzhihang.doc.view.dom.BeansDescription"/>
+        <dom.fileMetaData implementation="com.liuzhihang.doc.view.service.dubbo.xml.BeansDescription"/>
         <!-- 范围搜索 -->
-        <definitionsScopedSearch implementation="com.liuzhihang.doc.view.dom.DubboDefinitionSearch"/>
+        <definitionsScopedSearch implementation="com.liuzhihang.doc.view.service.dubbo.xml.DubboDefinitionSearch"/>
 
         <!-- 浮动按钮 -->
         <!--<editorFloatingToolbarProvider-->
@@ -161,7 +157,7 @@
             <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="meta shift BACK_SLASH"/>
         </action>
 
-        <group id="liuzhihang.doc.sourceComments" class="com.intellij.ide.actions.NonTrivialActionGroup" text="源码注释" popup="true">
+        <group id="liuzhihang.doc.sourceComments" class="com.intellij.ide.actions.NonTrivialActionGroup" text="注释" popup="true">
 
             <override-text place="MainMenu" text="Doc View 源码注释"/>
             <add-to-group group-id="ToolsMenu" anchor="last"/>
@@ -179,37 +175,39 @@
                 <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="ctrl alt BACK_SLASH"/>
                 <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="meta alt BACK_SLASH"/>
             </action>
-            <action id="liuzhihang.doc.sourceComments.analyzeTerms" class="com.liuzhihang.doc.view.glossary.AnalyzeProjectTermsAction"
+            <action id="liuzhihang.doc.sourceComments.analyzeTerms" class="com.liuzhihang.doc.view.action.AnalyzeProjectTermsAction"
                     text="AI 分析项目术语"/>
         </group>
 
 
-        <group id="liuzhihang.doc" class="com.intellij.ide.actions.NonTrivialActionGroup" text="Doc View" popup="true">
-            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
-            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+        <group id="liuzhihang.doc" popup="false">
+            <add-to-group group-id="EditorPopupMenu" anchor="first"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="first"/>
             <action id="liuzhihang.doc.view" class="com.liuzhihang.doc.view.action.PreviewAction" text="预览文档"/>
-            <action id="liuzhihang.doc.editor" class="com.liuzhihang.doc.view.action.EditorAction" text="编辑文档"
-                    description="编辑文档草稿和源码注释"/>
             <group id="liuzhihang.doc.copy.rest" class="com.intellij.ide.actions.NonTrivialActionGroup" text="复制为" popup="true">
-                <action id="liuzhihang.doc.copy.curl" class="com.liuzhihang.doc.view.action.CopyCurlAction" text="cURL"/>
-                <action id="liuzhihang.doc.copy.rest.json" class="com.liuzhihang.doc.view.action.CopyRestRequestAction$Json" text="REST Request (JSON)"/>
-                <action id="liuzhihang.doc.copy.rest.json5" class="com.liuzhihang.doc.view.action.CopyRestRequestAction$Json5" text="REST Request (JSON5)"/>
-                <action id="liuzhihang.doc.copy.postman" class="com.liuzhihang.doc.view.action.CopyPostmanAction" text="Postman"/>
-                <action id="liuzhihang.doc.grpc.copy.curl" class="com.liuzhihang.doc.view.action.ProtoGrpcCopyCurlAction" text="cURL"/>
-                <action id="liuzhihang.doc.grpc.copy.rest.json" class="com.liuzhihang.doc.view.action.ProtoGrpcCopyRestAction$Json" text="REST Request (JSON)"/>
-                <action id="liuzhihang.doc.grpc.copy.rest.json5" class="com.liuzhihang.doc.view.action.ProtoGrpcCopyRestAction$Json5" text="REST Request (with field comments)"/>
-            </group>
-            <action id="liuzhihang.doc.export" class="com.liuzhihang.doc.view.action.ExportDocumentAction" text="导出 Markdown"/>
-            <group id="liuzhihang.doc.upload" class="com.intellij.ide.actions.NonTrivialActionGroup" text="上传到" popup="true">
-                <action id="liuzhihang.doc.yapi.upload" class="com.liuzhihang.doc.view.action.upload.YApiUploadAction"
-                        text="YApi"/>
-
-                <action id="liuzhihang.doc.showdoc.upload" class="com.liuzhihang.doc.view.action.upload.ShowDocUploadAction"
-                        text="ShowDoc"/>
-                <action id="liuzhihang.doc.yuque.upload" class="com.liuzhihang.doc.view.action.upload.YuQueUploadAction"
-                        text="语雀"/>
+                <action id="liuzhihang.doc.copy.curl" class="com.liuzhihang.doc.view.action.CopyCurlAction" text="curl"/>
+                <action id="liuzhihang.doc.copy.rest.json" class="com.liuzhihang.doc.view.action.CopyRestRequestAction$Json" text="rest"/>
+                <action id="liuzhihang.doc.copy.rest.json5" class="com.liuzhihang.doc.view.action.CopyRestRequestAction$Json5" text="rest (JSON5)"/>
+                <action id="liuzhihang.doc.copy.postman" class="com.liuzhihang.doc.view.action.CopyPostmanAction" text="postman"/>
+                <action id="liuzhihang.doc.grpc.copy.curl" class="com.liuzhihang.doc.view.action.ProtoGrpcCopyCurlAction" text="curl"/>
+                <action id="liuzhihang.doc.grpc.copy.rest.json" class="com.liuzhihang.doc.view.action.ProtoGrpcCopyRestAction$Json" text="rest"/>
+                <action id="liuzhihang.doc.grpc.copy.rest.json5" class="com.liuzhihang.doc.view.action.ProtoGrpcCopyRestAction$Json5" text="rest (JSON5)"/>
             </group>
             <reference ref="liuzhihang.doc.sourceComments"/>
+            <action id="liuzhihang.doc.export" class="com.liuzhihang.doc.view.action.ExportDocumentAction" text="导出 Markdown"/>
+        </group>
+
+        <action id="liuzhihang.doc.editor" class="com.liuzhihang.doc.view.action.EditorAction" text="编辑文档"
+                description="编辑文档草稿和源码注释"/>
+
+        <group id="liuzhihang.doc.upload" class="com.intellij.ide.actions.NonTrivialActionGroup" text="上传到" popup="true">
+            <action id="liuzhihang.doc.yapi.upload" class="com.liuzhihang.doc.view.action.upload.YApiUploadAction"
+                    text="YApi"/>
+
+            <action id="liuzhihang.doc.showdoc.upload" class="com.liuzhihang.doc.view.action.upload.ShowDocUploadAction"
+                    text="ShowDoc"/>
+            <action id="liuzhihang.doc.yuque.upload" class="com.liuzhihang.doc.view.action.upload.YuQueUploadAction"
+                    text="语雀"/>
         </group>
 
         <!-- preview 界面目录左下角toolbar -->

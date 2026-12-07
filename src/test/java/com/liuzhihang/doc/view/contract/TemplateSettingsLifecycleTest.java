@@ -13,11 +13,11 @@ import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.intellij.util.xmlb.XmlSerializer;
 import com.liuzhihang.doc.view.ui.settings.TemplateConfigurable;
 import com.liuzhihang.doc.view.config.TemplateSettings;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
 import com.liuzhihang.doc.view.testsupport.AnnotationStubs;
-import com.liuzhihang.doc.view.ui.TemplateSettingForm;
+import com.liuzhihang.doc.view.ui.settings.TemplateSettingForm;
 import org.jdom.Element;
 
 import java.lang.reflect.Field;
@@ -298,7 +298,7 @@ public final class TemplateSettingsLifecycleTest extends LightJavaCodeInsightFix
                 }
                 """);
         PsiMethod springMethod = controller.findMethodsByName("springEndpoint", false)[0];
-        DocView springDoc = com.liuzhihang.doc.view.service.DocViewService
+        CodeDocument springDoc = com.liuzhihang.doc.view.service.DocViewService
                 .getInstance(project, controller).buildClassMethodDoc(controller, springMethod);
 
         PsiClass dubboInterface = myFixture.addClass("""
@@ -310,13 +310,13 @@ public final class TemplateSettingsLifecycleTest extends LightJavaCodeInsightFix
                 }
                 """);
         PsiMethod dubboMethod = dubboInterface.findMethodsByName("dubboEndpoint", false)[0];
-        DocView dubboDoc = com.liuzhihang.doc.view.service.DocViewService
+        CodeDocument dubboDoc = com.liuzhihang.doc.view.service.DocViewService
                 .getInstance(project, dubboInterface).buildClassMethodDoc(dubboInterface, dubboMethod);
 
         assertEquals(FrameworkEnum.SPRING, springDoc.getType());
         assertEquals(FrameworkEnum.DUBBO, dubboDoc.getType());
-        String springMarkdown = DocViewData.markdownText(project, springDoc);
-        String dubboMarkdown = DocViewData.markdownText(project, dubboDoc);
+        String springMarkdown = DocumentTemplateModel.markdownText(project, springDoc);
+        String dubboMarkdown = DocumentTemplateModel.markdownText(project, dubboDoc);
         assertTrue(springMarkdown.contains(springMarker));
         assertTrue(springMarkdown.contains(springDoc.getName()));
         assertFalse(springMarkdown.contains("SPRING_UNAPPLIED_DRAFT"));

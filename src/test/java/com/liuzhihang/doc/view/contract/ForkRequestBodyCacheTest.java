@@ -4,7 +4,7 @@ import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiMethod;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
-import com.liuzhihang.doc.view.dto.Body;
+import com.liuzhihang.doc.view.dto.SchemaNode;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.service.impl.SpringDocViewServiceImpl;
 import com.liuzhihang.doc.view.testsupport.AnnotationStubs;
@@ -75,9 +75,9 @@ public final class ForkRequestBodyCacheTest extends LightJavaCodeInsightFixtureT
         assertBody(service.buildClassMethodDoc(controller, second).getReqBody(), secondName, false);
     }
 
-    private static void assertBody(Body root, String expectedName, boolean expectedRequired) {
+    private static void assertBody(SchemaNode root, String expectedName, boolean expectedRequired) {
         assertEquals(1, root.getChildList().size());
-        Body field = root.getChildList().getFirst();
+        SchemaNode field = root.getChildList().getFirst();
         assertEquals(expectedName, field.getName());
         assertEquals(Boolean.valueOf(expectedRequired), field.getRequired());
     }

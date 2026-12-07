@@ -11,7 +11,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.google.common.collect.Maps;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.psi.PsiElement;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
+import com.liuzhihang.doc.view.utils.HttpUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -55,7 +55,7 @@ public class MicrosoftFreeTranslator extends AbstractTranslator {
         String thisToken = null;
         for (int i = 1; i <= RETRY_TIMES; i++) {
             try {
-                thisToken = HttpUtil.get(TOKEN_URL, getConfig().getTimeout());
+                thisToken = HttpUtils.getTranslation(TOKEN_URL, getConfig().getTimeout());
                 if (thisToken != null && !thisToken.isEmpty()) {
                     break;
                 }
@@ -108,7 +108,7 @@ public class MicrosoftFreeTranslator extends AbstractTranslator {
             body.add(textObject);
             Map<String, String> headers = Maps.newHashMap();
             headers.put("Authorization", "Bearer " + getToken());
-            json = HttpUtil.postJson(url, headers, JSON.toJSONString(body), getConfig().getTimeout());
+            json = HttpUtils.postTranslationJson(url, headers, JSON.toJSONString(body), getConfig().getTimeout());
             JSONArray response = JSON.parseArray(json);
             return Objects.requireNonNull(response).getJSONObject(0).getJSONArray("translations").getJSONObject(0)
                 .getString("text");

@@ -4,8 +4,8 @@ import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.liuzhihang.doc.view.action.toolbar.AbstractToolbarUploadAction;
-import com.liuzhihang.doc.view.data.DocViewDataKeys;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.ui.DocViewDataKeys;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.ui.PreviewForm;
 import com.liuzhihang.doc.view.ui.UploadPlatformPopup;
 import org.jetbrains.annotations.NotNull;
@@ -25,7 +25,7 @@ public class PreviewRightUploadAction extends AbstractToolbarUploadAction {
         // 获取当前project对象
         Project project = e.getProject();
         JBPopup popup = e.getData(DocViewDataKeys.PREVIEW_POPUP);
-        DocView currentDocView = e.getData(DocViewDataKeys.PREVIEW_CURRENT_DOC_VIEW);
+        CodeDocument currentDocView = e.getData(DocViewDataKeys.PREVIEW_CURRENT_DOC_VIEW);
         JPanel previewToolbarPanel = e.getData(DocViewDataKeys.PREVIEW_TOOLBAR_PANEL);
 
         if (popup == null || project == null || currentDocView == null || previewToolbarPanel == null) {

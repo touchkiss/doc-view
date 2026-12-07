@@ -1,6 +1,6 @@
 package com.liuzhihang.doc.view.utils;
 
-import com.liuzhihang.doc.view.dto.Body;
+import com.liuzhihang.doc.view.dto.SchemaNode;
 import com.liuzhihang.doc.view.dto.JsonWireType;
 import org.junit.Test;
 
@@ -13,11 +13,11 @@ public class ParamPsiUtilsCollectionContentTest {
 
     @Test
     public void appliesStringContentOverrideWithoutCreatingObjectChild() {
-        Body body = new Body();
+        SchemaNode body = new SchemaNode();
         body.setType("List<Long>");
         body.setCollection(true);
 
-        ParamPsiUtils.applyCollectionContentOverride(
+        DtoSchemaChild.applyCollectionContentOverride(
                 body,
                 JsonWireType.overridden("String", "0", "0")
         );
@@ -30,11 +30,11 @@ public class ParamPsiUtilsCollectionContentTest {
 
     @Test
     public void leavesCollectionUntouchedWhenContentTypeIsNotOverridden() {
-        Body body = new Body();
+        SchemaNode body = new SchemaNode();
         body.setType("List<Long>");
         body.setCollection(true);
 
-        ParamPsiUtils.applyCollectionContentOverride(
+        DtoSchemaChild.applyCollectionContentOverride(
                 body,
                 JsonWireType.ofJavaType("Long")
         );

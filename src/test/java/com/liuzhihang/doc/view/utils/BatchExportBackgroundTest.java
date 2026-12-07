@@ -7,7 +7,7 @@ import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.psi.PsiClass;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.TemplateSettings;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.service.impl.SpringDocViewServiceImpl;
 import com.liuzhihang.doc.view.testsupport.AnnotationStubs;
 
@@ -62,7 +62,7 @@ public final class BatchExportBackgroundTest extends LightJavaCodeInsightFixture
         List<BatchMarkdownExportFile> snapshot = app.executeOnPooledThread(() -> ReadAction.computeBlocking(() -> {
             assertFalse("PSI preparation must not run on EDT", EventQueue.isDispatchThread());
             assertTrue("PSI preparation must hold a read action", app.isReadAccessAllowed());
-            DocView document = new SpringDocViewServiceImpl().buildClassMethodDoc(
+            CodeDocument document = new SpringDocViewServiceImpl().buildClassMethodDoc(
                     controller, controller.findMethodsByName("background", false)[0]);
             return ExportUtils.renderBatch(getProject(), "ExportController", List.of(document), true,
                     new EmptyProgressIndicator());

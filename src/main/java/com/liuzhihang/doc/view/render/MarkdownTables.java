@@ -1,6 +1,6 @@
 package com.liuzhihang.doc.view.render;
 
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 
@@ -19,8 +19,8 @@ public final class MarkdownTables {
     /**
      * Renders the current field values without changing the editor/custom-template tree.
      */
-    public static String bodyMarkdown(List<DocViewParamData> dataList, boolean separate) {
-        List<DocViewParamData> tableData = BodyTableData.project(dataList);
+    public static String bodyMarkdown(List<DocumentParameterRow> dataList, boolean separate) {
+        List<DocumentParameterRow> tableData = BodyTableData.project(dataList);
         return separate ? separateParamMarkdown(tableData) : paramMarkdown(tableData);
     }
 
@@ -31,7 +31,7 @@ public final class MarkdownTables {
      * @return
      */
     @NotNull
-    public static String paramMarkdown(List<DocViewParamData> dataList) {
+    public static String paramMarkdown(List<DocumentParameterRow> dataList) {
 
         if (dataList == null || dataList.isEmpty()) {
             return "";
@@ -45,16 +45,16 @@ public final class MarkdownTables {
     /**
      * 切分多个展示
      */
-    private static String separateParamMarkdown(List<DocViewParamData> dataList) {
+    private static String separateParamMarkdown(List<DocumentParameterRow> dataList) {
         if (dataList == null || dataList.isEmpty()) {
             return "";
         }
-        List<DocViewParamData> paramDataList = new ArrayList<>();
+        List<DocumentParameterRow> paramDataList = new ArrayList<>();
 
         StringBuilder builder = new StringBuilder();
         builder.append("|参数名|类型|必填|默认值|描述|版本|\n")
                 .append("|:-----|:-----|:-----|:-----|:-----|:-----|\n");
-        for (DocViewParamData data : dataList) {
+        for (DocumentParameterRow data : dataList) {
             builder.append("|").append(data.getName())
                     .append("|").append(data.getType())
                     .append("|").append(Boolean.TRUE.equals(data.getRequired()) ? "Y" : "N")
@@ -73,13 +73,13 @@ public final class MarkdownTables {
     /**
      * 构造子的参数 Markdown 实体
      */
-    private static String separateSubParamMarkdown(List<DocViewParamData> dataList) {
+    private static String separateSubParamMarkdown(List<DocumentParameterRow> dataList) {
         if (dataList == null || dataList.isEmpty()) {
             return "";
         }
 
         StringBuilder builder = new StringBuilder();
-        for (DocViewParamData data : dataList) {
+        for (DocumentParameterRow data : dataList) {
             builder.append("\n- ").append(data.getType()).append(" ").append(data.getName()).append("\n\n");
             builder.append(separateParamMarkdown(data.getChildList()));
         }
@@ -91,11 +91,11 @@ public final class MarkdownTables {
     /**
      * 表格内数据
      */
-    private static StringBuilder paramMarkdownContent(List<DocViewParamData> dataList) {
+    private static StringBuilder paramMarkdownContent(List<DocumentParameterRow> dataList) {
 
         StringBuilder builder = new StringBuilder();
 
-        for (DocViewParamData data : dataList) {
+        for (DocumentParameterRow data : dataList) {
             builder.append("|").append(data.getPrefixSymbol1()).append(data.getPrefixSymbol2()).append(data.getName())
                     .append("|").append(data.getType())
                     .append("|").append(data.getRequired() ? "Y" : "N")
@@ -123,7 +123,7 @@ public final class MarkdownTables {
     }
 
     @NotNull
-    public static String headerMarkdown(List<DocViewParamData> dataList) {
+    public static String headerMarkdown(List<DocumentParameterRow> dataList) {
 
         if (dataList == null || dataList.isEmpty()) {
             return "";
@@ -131,7 +131,7 @@ public final class MarkdownTables {
 
         StringBuilder builder = new StringBuilder();
 
-        for (DocViewParamData data : dataList) {
+        for (DocumentParameterRow data : dataList) {
             builder.append("|").append(data.getName())
                     .append("|").append(data.getExample())
                     .append("|").append(data.getRequired() ? "Y" : "N")

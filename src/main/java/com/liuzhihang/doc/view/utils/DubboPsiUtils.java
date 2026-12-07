@@ -15,8 +15,8 @@ import com.intellij.util.xml.DomFileElement;
 import com.intellij.util.xml.DomService;
 import com.liuzhihang.doc.view.constant.DubboConstant;
 import com.liuzhihang.doc.view.constant.FieldTypeConstant;
-import com.liuzhihang.doc.view.dom.BeansDomElement;
-import com.liuzhihang.doc.view.dto.Body;
+import com.liuzhihang.doc.view.service.dubbo.xml.BeansDomElement;
+import com.liuzhihang.doc.view.dto.SchemaNode;
 import com.liuzhihang.doc.view.dto.DocDescription;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
@@ -112,10 +112,10 @@ public class DubboPsiUtils {
     }
 
     @NotNull
-    public static Body buildBody(@NotNull PsiMethod psiMethod) {
+    public static SchemaNode buildBody(@NotNull PsiMethod psiMethod) {
         ProgressManager.checkCanceled();
 
-        Body root = new Body();
+        SchemaNode root = new SchemaNode();
         root.setQualifiedNameForClassType(Objects.requireNonNull(psiMethod.getContainingClass()).getQualifiedName());
 
         PsiParameter[] parameters = psiMethod.getParameterList().getParameters();
@@ -129,7 +129,7 @@ public class DubboPsiUtils {
             PsiType type = parameter.getType();
 
             // 集合
-            Body body = new Body();
+            SchemaNode body = new SchemaNode();
             body.setRequired(DocViewUtils.isRequired(parameter));
             body.setName(parameter.getName());
             body.setType(type.getPresentableText());

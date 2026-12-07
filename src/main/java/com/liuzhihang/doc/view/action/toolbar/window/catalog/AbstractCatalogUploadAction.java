@@ -9,7 +9,7 @@ import com.intellij.ui.treeStructure.SimpleTree;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.liuzhihang.doc.view.enums.UploadPlatform;
 import com.liuzhihang.doc.view.service.DocViewUploadService;
-import com.liuzhihang.doc.view.data.DocViewDataKeys;
+import com.liuzhihang.doc.view.ui.DocViewDataKeys;
 import com.liuzhihang.doc.view.ui.window.DocViewNode;
 import org.jetbrains.annotations.NotNull;
 

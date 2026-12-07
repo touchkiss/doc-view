@@ -5,9 +5,9 @@ import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.config.YApiSettings;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
 import com.liuzhihang.doc.view.integration.dto.YApiCat;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.service.impl.DubboDocViewServiceImpl;
@@ -70,11 +70,11 @@ public final class StandardRequiredAnnotationsTest extends LightJavaCodeInsightF
                 }
                 """);
         String before = type.getContainingFile().getText();
-        Body body = PojoUtils.buildBody(type);
+        SchemaNode body = PojoUtils.buildBody(type);
         assertRequirements(body);
-        Body cached = DtoSchemaCacheService.copyBody(body, null, false);
+        SchemaNode cached = DtoSchemaCacheService.copyBody(body, null, false);
         assertRequirements(cached);
-        String markdown = DocViewData.bodyMarkdown(DocViewData.buildBodyDataList(getProject(), cached.getChildList()), false);
+        String markdown = DocumentTemplateModel.bodyMarkdown(DocumentTemplateModel.buildBodyDataList(getProject(), cached.getChildList()), false);
         assertTrue(markdown, markdown.contains("|jakartaNull|String|Y|"));
         assertTrue(markdown, markdown.contains("|javaxBlank|String|Y|"));
         assertEquals(before, type.getContainingFile().getText());
@@ -91,7 +91,7 @@ public final class StandardRequiredAnnotationsTest extends LightJavaCodeInsightF
                 class RequiredChild { @jakarta.validation.constraints.NotNull String id; }
                 """);
         String original = type.getContainingFile().getText();
-        var fields = PojoUtils.buildBody(type).getChildList().stream().collect(Collectors.toMap(Body::getName, row -> row));
+        var fields = PojoUtils.buildBody(type).getChildList().stream().collect(Collectors.toMap(SchemaNode::getName, row -> row));
         for (String name : List.of("objects", "numbers", "matrix")) {
             assertTrue(name, fields.get(name).getRequired());
             assertTrue(name, fields.get(name).isCollection());
@@ -116,12 +116,12 @@ public final class StandardRequiredAnnotationsTest extends LightJavaCodeInsightF
                 }
                 class ArrayChild { @jakarta.validation.constraints.NotNull String id; }
                 """);
-        DocView doc = new DocView("arrays");
+        CodeDocument doc = new CodeDocument("arrays");
         doc.setPsiClass(type);
         doc.setType(com.liuzhihang.doc.view.enums.FrameworkEnum.NONE_POJO);
         doc.setContentType(com.liuzhihang.doc.view.enums.ContentTypeEnum.JSON);
         doc.setRespBody(PojoUtils.buildBody(type));
-        String json5 = new DocViewData(getProject(), doc).getResponseJson5();
+        String json5 = new DocumentTemplateModel(getProject(), doc).getResponseJson5();
         var json = com.google.gson.JsonParser.parseString(json5).getAsJsonObject();
         assertTrue("Primitive array items must be numeric, not Java initializer strings: " + json5,
                 json.getAsJsonArray("numbers").get(0).getAsJsonPrimitive().isNumber());
@@ -164,7 +164,7 @@ public final class StandardRequiredAnnotationsTest extends LightJavaCodeInsightF
                 }
                 """);
         String before = type.getContainingFile().getText();
-        DocView doc = new SpringDocViewServiceImpl().buildClassMethodDoc(type, type.getMethods()[0]);
+        CodeDocument doc = new SpringDocViewServiceImpl().buildClassMethodDoc(type, type.getMethods()[0]);
         var flags = doc.getReqParamList().stream().collect(Collectors.toMap(p -> p.getName(), p -> p.getRequired()));
         for (String name : REQUIRED) {
             assertEquals(name, Boolean.TRUE, flags.get(name));
@@ -192,13 +192,13 @@ public final class StandardRequiredAnnotationsTest extends LightJavaCodeInsightF
                 }
                 """);
         String before = type.getContainingFile().getText();
-        DocView doc = new DubboDocViewServiceImpl().buildClassMethodDoc(type, type.getMethods()[0]);
+        CodeDocument doc = new DubboDocViewServiceImpl().buildClassMethodDoc(type, type.getMethods()[0]);
         assertRequirements(doc.getReqBody());
         assertEquals(before, type.getContainingFile().getText());
     }
 
-    private void assertRequirements(Body root) {
-        Map<String, Boolean> flags = root.getChildList().stream().collect(Collectors.toMap(Body::getName, Body::getRequired));
+    private void assertRequirements(SchemaNode root) {
+        Map<String, Boolean> flags = root.getChildList().stream().collect(Collectors.toMap(SchemaNode::getName, SchemaNode::getRequired));
         for (String name : REQUIRED) {
             assertEquals(name, Boolean.TRUE, flags.get(name));
         }

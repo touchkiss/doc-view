@@ -6,9 +6,9 @@ import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.ui.components.JBPasswordField;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.ui.ShowDocSettingForm;
-import com.liuzhihang.doc.view.ui.YApiSettingForm;
-import com.liuzhihang.doc.view.ui.YuQueSettingForm;
+import com.liuzhihang.doc.view.ui.settings.ShowDocSettingForm;
+import com.liuzhihang.doc.view.ui.settings.YApiSettingForm;
+import com.liuzhihang.doc.view.ui.settings.YuQueSettingForm;
 
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;

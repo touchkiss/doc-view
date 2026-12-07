@@ -19,7 +19,7 @@ import com.intellij.psi.PsiClass;
 import com.intellij.ui.ScrollPaneFactory;
 import com.intellij.util.ui.JBUI;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.utils.EditorUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.intellij.plugins.markdown.ui.preview.MarkdownHtmlPanelProvider;
@@ -59,7 +59,7 @@ final class MarkdownPreviewPane implements Disposable {
 
     void selectRendered(boolean state) {
         if (state && nativeMarkdownPreview == null) {
-            DocViewNotification.notifyInfo(project, DocViewBundle.message("notify.markdown.preview.unavailable"));
+            NotificationUtil.notifyInfo(project, DocViewBundle.message("notify.markdown.preview.unavailable"));
             return;
         }
         PREFER_RENDERED_PREVIEW.set(state);

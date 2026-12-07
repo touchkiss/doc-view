@@ -2,10 +2,10 @@ package com.liuzhihang.doc.view.render;
 
 import com.intellij.openapi.project.Project;
 import com.liuzhihang.doc.view.config.Settings;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocViewParamData;
-import com.liuzhihang.doc.view.dto.Header;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
+import com.liuzhihang.doc.view.dto.RequestHeader;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -16,7 +16,7 @@ public final class TemplateParameterMapper {
     private TemplateParameterMapper() {
     }
 
-    public static List<DocViewParamData> headerDataList(List<Header> headerList) {
+    public static List<DocumentParameterRow> headerDataList(List<RequestHeader> headerList) {
 
         if (headerList == null || headerList.isEmpty()) {
             return new ArrayList<>();
@@ -24,7 +24,7 @@ public final class TemplateParameterMapper {
 
         return headerList.stream().map(header -> {
 
-            DocViewParamData data = new DocViewParamData();
+            DocumentParameterRow data = new DocumentParameterRow();
             data.setPsiElement(header.getPsiElement());
             data.setName(header.getName());
             data.setExample(header.getValue());
@@ -35,14 +35,14 @@ public final class TemplateParameterMapper {
         }).collect(Collectors.toList());
     }
 
-    public static List<DocViewParamData> paramDataList(List<Param> reqParamList) {
+    public static List<DocumentParameterRow> paramDataList(List<RequestParameter> reqParamList) {
         if (reqParamList == null || reqParamList.isEmpty()) {
             return new ArrayList<>();
         }
 
         return reqParamList.stream().map(param -> {
 
-            DocViewParamData data = new DocViewParamData();
+            DocumentParameterRow data = new DocumentParameterRow();
             data.setPsiElement(param.getPsiElement());
             data.setExample(param.getExample());
             data.setName(param.getName());
@@ -58,7 +58,7 @@ public final class TemplateParameterMapper {
     }
 
 
-    public static List<DocViewParamData> buildBodyDataList(Project project, List<Body> bodyList) {
+    public static List<DocumentParameterRow> buildBodyDataList(Project project, List<SchemaNode> bodyList) {
         if (bodyList == null || bodyList.isEmpty()) {
             return new ArrayList<>();
         }
@@ -74,14 +74,14 @@ public final class TemplateParameterMapper {
      * @param tabCount JSON5 indentation depth
      */
     @NotNull
-    private static List<DocViewParamData> buildBodyDataList(Project project, @NotNull List<Body> bodyList,
+    private static List<DocumentParameterRow> buildBodyDataList(Project project, @NotNull List<SchemaNode> bodyList,
                                                             String prefixSymbol1, String prefixSymbol2, int tabCount) {
 
-        List<DocViewParamData> dataList = new ArrayList<>();
+        List<DocumentParameterRow> dataList = new ArrayList<>();
 
-        for (Body body : bodyList) {
+        for (SchemaNode body : bodyList) {
 
-            DocViewParamData data = new DocViewParamData();
+            DocumentParameterRow data = new DocumentParameterRow();
             data.setPsiElement(body.getPsiElement());
             data.setName(body.getName());
             data.setExample(body.getExample());

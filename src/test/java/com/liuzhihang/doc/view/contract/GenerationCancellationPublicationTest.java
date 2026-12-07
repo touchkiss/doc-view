@@ -18,8 +18,8 @@ import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.intellij.ui.jcef.JBCefApp;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.service.impl.SpringDocViewServiceImpl;
 import com.liuzhihang.doc.view.testsupport.AnnotationStubs;
@@ -118,8 +118,8 @@ public final class GenerationCancellationPublicationTest extends LightJavaCodeIn
         ServiceContainerUtil.replaceService(ApplicationManager.getApplication(), SpringDocViewServiceImpl.class,
                 new SpringDocViewServiceImpl() {
                     @Override
-                    public DocView buildClassMethodDoc(PsiClass psiClass, @NotNull PsiMethod psiMethod) {
-                        DocView docView = super.buildClassMethodDoc(psiClass, psiMethod);
+                    public CodeDocument buildClassMethodDoc(PsiClass psiClass, @NotNull PsiMethod psiMethod) {
+                        CodeDocument docView = super.buildClassMethodDoc(psiClass, psiMethod);
                         if (generatedMethods.incrementAndGet() == 1) {
                             nestedResponseGenerated.set(containsField(docView.getRespBody(), "detail")
                                     && containsField(docView.getRespBody(), "first"));
@@ -215,10 +215,10 @@ public final class GenerationCancellationPublicationTest extends LightJavaCodeIn
         ServiceContainerUtil.replaceService(ApplicationManager.getApplication(), SpringDocViewServiceImpl.class,
                 new SpringDocViewServiceImpl() {
                     @Override
-                    public DocView buildClassMethodDoc(PsiClass psiClass, @NotNull PsiMethod psiMethod) {
+                    public CodeDocument buildClassMethodDoc(PsiClass psiClass, @NotNull PsiMethod psiMethod) {
                         methodBuildEntries.incrementAndGet();
                         activeIndicator.set(ProgressManager.getInstance().getProgressIndicator());
-                        DocView docView = super.buildClassMethodDoc(psiClass, psiMethod);
+                        CodeDocument docView = super.buildClassMethodDoc(psiClass, psiMethod);
                         methodBuildReturned.set(true);
                         return docView;
                     }
@@ -295,7 +295,7 @@ public final class GenerationCancellationPublicationTest extends LightJavaCodeIn
         }
     }
 
-    private static boolean containsField(Body body, String name) {
+    private static boolean containsField(SchemaNode body, String name) {
         if (body == null) {
             return false;
         }

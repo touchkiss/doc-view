@@ -8,7 +8,7 @@ import com.alibaba.fastjson2.annotation.JSONField;
 
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.psi.PsiElement;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
+import com.liuzhihang.doc.view.utils.HttpUtils;
 import org.apache.commons.codec.digest.DigestUtils;
 import java.security.SecureRandom;
 
@@ -47,8 +47,8 @@ public class BaiduTranslator extends AbstractTranslator {
                 }
                 String salt = saltBuilder.toString();
                 String sign = DigestUtils.md5Hex(getConfig().getAppId() + text + salt + getConfig().getToken());
-                String eText = HttpUtil.encode(text);
-                json = HttpUtil.get(String.format(URL, getConfig().getAppId(), salt, sign, eText),
+                String eText = HttpUtils.encode(text);
+                json = HttpUtils.getTranslation(String.format(URL, getConfig().getAppId(), salt, sign, eText),
                     getConfig().getTimeout());
                 BaiduResponse response = JSON.parseObject(json, BaiduResponse.class);
                 if (response == null || "54003".equals(response.getErrorCode())) {

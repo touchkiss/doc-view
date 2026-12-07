@@ -14,8 +14,8 @@ import com.alibaba.fastjson2.JSONObject;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
-import com.liuzhihang.doc.view.service.gpt.ModelRequestException;
+import com.liuzhihang.doc.view.utils.HttpUtils;
+import com.liuzhihang.doc.view.exception.ModelRequestException;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -34,7 +34,7 @@ public class OpenAiGptSupplier extends AbstractGptSupplier {
     public String chat(String content) {
         URI endpoint = resolveEndpoint(getConfig().getOpenAiApiUrl());
         String apiKey = StringUtils.stripToNull(getConfig().getOpenAiApiKey());
-        if (apiKey == null && !HttpUtil.isLoopback(endpoint.getHost())) {
+        if (apiKey == null && !HttpUtils.isLoopback(endpoint.getHost())) {
             throw new ModelRequestException("请在源码注释设置中填写 API 密钥。");
         }
         String model = StringUtils.defaultIfBlank(StringUtils.stripToNull(getConfig().getOpenAiModel()), "gpt-4o");
@@ -53,9 +53,9 @@ public class OpenAiGptSupplier extends AbstractGptSupplier {
         request.setModel(model);
         request.setMessages(Lists.newArrayList(message));
 
-        HttpUtil.PostResponse response;
+        HttpUtils.PostResponse response;
         try {
-            response = HttpUtil.postResponse(endpoint.toASCIIString(), headers, JSON.toJSONString(request), TIMEOUT);
+            response = HttpUtils.postResponse(endpoint.toASCIIString(), headers, JSON.toJSONString(request), TIMEOUT);
         } catch (ConnectException _) {
             throw new ModelRequestException("无法连接模型服务，请确认服务已启动，并检查地址和端口。");
         } catch (SocketTimeoutException _) {

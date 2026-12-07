@@ -30,7 +30,7 @@ import com.intellij.ui.treeStructure.SimpleTreeStructure;
 import com.intellij.ui.treeStructure.SimpleNode;
 import com.intellij.util.ui.JBUI;
 import com.intellij.util.ui.tree.TreeUtil;
-import com.liuzhihang.doc.view.data.DocViewDataKeys;
+import com.liuzhihang.doc.view.ui.DocViewDataKeys;
 import com.liuzhihang.doc.view.DocViewBundle;
 import org.jetbrains.annotations.NotNull;
 

@@ -4,10 +4,10 @@ import com.intellij.psi.PsiClass;
 import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.service.impl.SpringDocViewServiceImpl;
 import com.liuzhihang.doc.view.testsupport.AnnotationStubs;
@@ -59,7 +59,7 @@ public final class ContainerMarkdownHierarchyTest extends LightJavaCodeInsightFi
     }
 
     public void testNestedCollectionsUseActualFieldDepth() {
-        DocViewData data = new DocViewData(getProject(), fixture());
+        DocumentTemplateModel data = new DocumentTemplateModel(getProject(), fixture());
         assertRow(data.getResponseParam(), "directories", "List<Directory>");
         assertRow(data.getResponseParam(), "-->dictList", "List<Dict>");
         assertRow(data.getResponseParam(), "-->-->dictDirectoryId", "Long");
@@ -71,7 +71,7 @@ public final class ContainerMarkdownHierarchyTest extends LightJavaCodeInsightFi
     }
 
     public void testMapsHideSyntheticRowsButRetainRealFieldsWithTheSameNames() {
-        String markdown = new DocViewData(getProject(), fixture()).getResponseParam();
+        String markdown = new DocumentTemplateModel(getProject(), fixture()).getResponseParam();
         assertRow(markdown, "byId", "Map<String, Directory>");
         assertRow(markdown, "-->dictList", "List<Dict>");
         assertRow(markdown, "-->-->element", "String");
@@ -85,7 +85,7 @@ public final class ContainerMarkdownHierarchyTest extends LightJavaCodeInsightFi
 
     public void testSeparateTablesUseContainerFieldNames() {
         Settings.getInstance(getProject()).setSeparateParam(true);
-        String markdown = new DocViewData(getProject(), fixture()).getResponseParam();
+        String markdown = new DocumentTemplateModel(getProject(), fixture()).getResponseParam();
         assertTrue(markdown, markdown.contains("\n- List<Directory> directories\n\n"));
         assertTrue(markdown, markdown.contains("\n- Map<String, Directory> byId\n\n"));
         assertTrue(markdown, markdown.contains("\n- List<Dict> dictList\n\n"));
@@ -97,7 +97,7 @@ public final class ContainerMarkdownHierarchyTest extends LightJavaCodeInsightFi
     }
 
     public void testRequestAndResponseTablesShareTheSameProjection() {
-        DocViewData data = new DocViewData(getProject(), fixture());
+        DocumentTemplateModel data = new DocumentTemplateModel(getProject(), fixture());
         assertEquals(data.getResponseParam(), data.getRequestBody());
         assertRow(data.getRequestBody(), "-->dictList", "List<Dict>");
         assertFalse(data.getRequestBody(), data.getRequestBody().contains("element|Directory|"));
@@ -107,11 +107,11 @@ public final class ContainerMarkdownHierarchyTest extends LightJavaCodeInsightFi
         Settings settings = Settings.getInstance(getProject());
         settings.setPrefixSymbol1("branch:");
         settings.setPrefixSymbol2(" / ");
-        DocView doc = fixture();
+        CodeDocument doc = fixture();
         String bodyBefore = bodyFingerprint(doc.getRespBody());
         String jsonBefore = doc.getRespExample();
-        String templateTreeBefore = dataFingerprint(DocViewData.buildBodyDataList(doc.getRespBody().getChildList()));
-        DocViewData data = new DocViewData(getProject(), doc);
+        String templateTreeBefore = dataFingerprint(DocumentTemplateModel.buildBodyDataList(doc.getRespBody().getChildList()));
+        DocumentTemplateModel data = new DocumentTemplateModel(getProject(), doc);
         assertRow(data.getResponseParam(), "branch: / dictList", "List<Dict>");
         assertRow(data.getResponseParam(), "branch: /  / description", "String");
         assertEquals(bodyBefore, bodyFingerprint(doc.getRespBody()));
@@ -137,10 +137,10 @@ public final class ContainerMarkdownHierarchyTest extends LightJavaCodeInsightFi
                     @GetMapping("/recursive") public RecursiveDirectory get() { return null; }
                 }
                 """);
-        DocView doc = new SpringDocViewServiceImpl().buildClassMethodDoc(controller,
+        CodeDocument doc = new SpringDocViewServiceImpl().buildClassMethodDoc(controller,
                 controller.findMethodsByName("get", false)[0]);
         String before = bodyFingerprint(doc.getRespBody());
-        String markdown = new DocViewData(getProject(), doc).getResponseParam();
+        String markdown = new DocumentTemplateModel(getProject(), doc).getResponseParam();
         assertRow(markdown, "childList", "List<RecursiveDirectory>");
         assertRow(markdown, "name", "String");
         assertFalse(markdown, markdown.contains("element|RecursiveDirectory|"));
@@ -148,7 +148,7 @@ public final class ContainerMarkdownHierarchyTest extends LightJavaCodeInsightFi
         assertEquals(before, bodyFingerprint(doc.getRespBody()));
     }
 
-    private DocView fixture() {
+    private CodeDocument fixture() {
         myFixture.addClass("""
                 package backlog;
                 import java.util.List;
@@ -186,16 +186,16 @@ public final class ContainerMarkdownHierarchyTest extends LightJavaCodeInsightFi
         assertTrue(markdown, markdown.contains("|" + name + "|" + type + "|"));
     }
 
-    private static int countNodes(Body body) {
+    private static int countNodes(SchemaNode body) {
         return 1 + body.getChildList().stream().mapToInt(ContainerMarkdownHierarchyTest::countNodes).sum();
     }
 
-    private static String bodyFingerprint(Body body) {
+    private static String bodyFingerprint(SchemaNode body) {
         return body.getName() + ":" + body.getType() + ":" + body.isCollection() + ":" + body.isMap()
                 + body.getChildList().stream().map(ContainerMarkdownHierarchyTest::bodyFingerprint).toList();
     }
 
-    private static String dataFingerprint(List<DocViewParamData> data) {
+    private static String dataFingerprint(List<DocumentParameterRow> data) {
         return data.stream().map(row -> row.getName() + ":" + row.getPrefixSymbol1() + ":"
                 + row.getPrefixSymbol2() + ":" + row.getType() + dataFingerprint(row.getChildList())).toList().toString();
     }

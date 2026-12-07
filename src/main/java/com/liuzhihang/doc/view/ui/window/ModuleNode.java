@@ -12,10 +12,10 @@ import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.search.searches.AllClassesSearch;
 import com.intellij.ui.treeStructure.SimpleNode;
 import com.liuzhihang.doc.view.config.Settings;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.utils.DubboPsiUtils;
 import com.liuzhihang.doc.view.utils.FeignPsiUtil;
-import com.liuzhihang.doc.view.utils.SpringPsiUtils;
+import com.liuzhihang.doc.view.service.spring.SpringEndpoints;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -95,7 +95,7 @@ public class ModuleNode extends DocViewNode {
         }
 
         ProgressManager.checkCanceled();
-        psiClasses.addAll(SpringPsiUtils.findDocViewFromModule(module));
+        psiClasses.addAll(SpringEndpoints.findControllers(module));
         return psiClasses;
     }
 
@@ -129,7 +129,7 @@ public class ModuleNode extends DocViewNode {
     }
 
     @Override
-    public List<DocView> docViewList() {
+    public List<CodeDocument> docViewList() {
         return classNodes.stream().map(ClassNode::docViewList).flatMap(Collection::stream).collect(Collectors.toList());
     }
 }

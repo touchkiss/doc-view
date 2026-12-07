@@ -18,8 +18,8 @@ import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.ServiceContainerUtil;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.TemplateSettings;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
 import com.liuzhihang.doc.view.service.impl.SpringDocViewServiceImpl;
 import com.liuzhihang.doc.view.testsupport.AnnotationStubs;
@@ -120,7 +120,7 @@ public final class MethodDocScratchPreviewTest extends LightJavaCodeInsightFixtu
         ServiceContainerUtil.replaceService(ApplicationManager.getApplication(), SpringDocViewServiceImpl.class,
                 new SpringDocViewServiceImpl() {
                     @Override
-                    public DocView buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
+                    public CodeDocument buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
                         generationRanOnEdt.set(EventQueue.isDispatchThread());
                         generationHeldReadAction.set(application.isReadAccessAllowed());
                         generationStarted.countDown();
@@ -171,12 +171,12 @@ public final class MethodDocScratchPreviewTest extends LightJavaCodeInsightFixtu
         CountDownLatch generationReturned = new CountDownLatch(1);
         AtomicReference<ProgressIndicator> activeIndicator = new AtomicReference<>();
         AtomicReference<Boolean> hadErrorNotification = new AtomicReference<>(false);
-        subscribeToDocViewNotifications(hadErrorNotification);
+        subscribeToNotificationUtils(hadErrorNotification);
 
         ServiceContainerUtil.replaceService(ApplicationManager.getApplication(), SpringDocViewServiceImpl.class,
                 new SpringDocViewServiceImpl() {
                     @Override
-                    public DocView buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
+                    public CodeDocument buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
                         activeIndicator.set(ProgressManager.getInstance().getProgressIndicator());
                         generationStarted.countDown();
                         try {
@@ -224,17 +224,17 @@ public final class MethodDocScratchPreviewTest extends LightJavaCodeInsightFixtu
         ServiceContainerUtil.replaceService(ApplicationManager.getApplication(), SpringDocViewServiceImpl.class,
                 new SpringDocViewServiceImpl() {
                     @Override
-                    public DocView buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
+                    public CodeDocument buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
                         generatorCalls.updateAndGet(value -> value + 1);
-                        DocView docView = new DocView();
+                        CodeDocument docView = new CodeDocument();
                         docView.setPsiClass(psiClass);
                         docView.setPsiMethod(psiMethod);
                         docView.setName("invalid");
                         docView.setPath("/invalid");
                         docView.setMethod("GET");
                         docView.setType(FrameworkEnum.SPRING);
-                        docView.setReqBody(new Body());
-                        docView.setRespBody(new Body());
+                        docView.setReqBody(new SchemaNode());
+                        docView.setRespBody(new SchemaNode());
                         return docView;
                     }
                 }, getTestRootDisposable());
@@ -252,11 +252,11 @@ public final class MethodDocScratchPreviewTest extends LightJavaCodeInsightFixtu
         MethodNode node = methodNode();
         Set<VirtualFile> openedBefore = openedFiles();
         AtomicReference<Boolean> notified = new AtomicReference<>(false);
-        subscribeToDocViewNotifications(notified);
+        subscribeToNotificationUtils(notified);
         ServiceContainerUtil.replaceService(ApplicationManager.getApplication(), SpringDocViewServiceImpl.class,
                 new SpringDocViewServiceImpl() {
                     @Override
-                    public DocView buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
+                    public CodeDocument buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
                         throw new IllegalStateException("Synthetic method generation failure");
                     }
                 }, getTestRootDisposable());
@@ -288,12 +288,12 @@ public final class MethodDocScratchPreviewTest extends LightJavaCodeInsightFixtu
         Set<VirtualFile> openedBefore = openedFiles();
         AtomicReference<Boolean> notified = new AtomicReference<>(false);
         AtomicBoolean generationCompleted = new AtomicBoolean();
-        subscribeToDocViewNotifications(notified);
+        subscribeToNotificationUtils(notified);
         ServiceContainerUtil.replaceService(ApplicationManager.getApplication(), SpringDocViewServiceImpl.class,
                 new SpringDocViewServiceImpl() {
                     @Override
-                    public DocView buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
-                        DocView docView = super.buildClassMethodDoc(psiClass, psiMethod);
+                    public CodeDocument buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
+                        CodeDocument docView = super.buildClassMethodDoc(psiClass, psiMethod);
                         generationCompleted.set(true);
                         return docView;
                     }
@@ -314,12 +314,12 @@ public final class MethodDocScratchPreviewTest extends LightJavaCodeInsightFixtu
         AtomicReference<Boolean> notified = new AtomicReference<>(false);
         AtomicBoolean generationCompleted = new AtomicBoolean();
         AtomicBoolean scratchWasMadeReadOnly = new AtomicBoolean();
-        subscribeToDocViewNotifications(notified);
+        subscribeToNotificationUtils(notified);
         ServiceContainerUtil.replaceService(ApplicationManager.getApplication(), SpringDocViewServiceImpl.class,
                 new SpringDocViewServiceImpl() {
                     @Override
-                    public DocView buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
-                        DocView docView = super.buildClassMethodDoc(psiClass, psiMethod);
+                    public CodeDocument buildClassMethodDoc(PsiClass psiClass, PsiMethod psiMethod) {
+                        CodeDocument docView = super.buildClassMethodDoc(psiClass, psiMethod);
                         generationCompleted.set(true);
                         return docView;
                     }
@@ -413,7 +413,7 @@ public final class MethodDocScratchPreviewTest extends LightJavaCodeInsightFixtu
                 && file.getPath().replace('\\', '/').contains(TEST_CONTROLLER);
     }
 
-    private void subscribeToDocViewNotifications(AtomicReference<Boolean> notified) {
+    private void subscribeToNotificationUtils(AtomicReference<Boolean> notified) {
         com.intellij.notification.Notifications listener = new com.intellij.notification.Notifications() {
             @Override
             public void notify(com.intellij.notification.Notification notification) {

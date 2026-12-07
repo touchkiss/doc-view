@@ -3,7 +3,7 @@ package com.liuzhihang.doc.view.ui.window;
 import com.intellij.openapi.project.Project;
 import com.intellij.ui.treeStructure.CachingSimpleNode;
 import com.intellij.ui.treeStructure.SimpleNode;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 
 import java.util.List;
 
@@ -39,7 +39,7 @@ public abstract class DocViewNode extends CachingSimpleNode {
      * 返回当前节点对应的文档。
      * @return 文档列表
      */
-    public abstract List<DocView> docViewList();
+    public abstract List<CodeDocument> docViewList();
 
     /**
      * 按当前项目刷新节点内容。

@@ -26,7 +26,7 @@ import com.liuzhihang.doc.view.integration.dto.YuQueCreate;
 import com.liuzhihang.doc.view.integration.dto.YuQueUpdate;
 import java.util.concurrent.atomic.AtomicInteger;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.enums.UploadPlatform;
 
 import java.awt.EventQueue;
@@ -58,7 +58,7 @@ public final class DocViewUploadServiceTest extends LightJavaCodeInsightFixtureT
 
     public void testSingleUploadChecksAndUploadsInBackground() throws Exception {
         FakeUploadService service = new FakeUploadService(true);
-        EdtTestUtil.runInEdtAndWait(() -> service.upload(getProject(), new DocView("fake")));
+        EdtTestUtil.runInEdtAndWait(() -> service.upload(getProject(), new CodeDocument("fake")));
 
         assertTrue("settings check should run", service.checked.await(10, TimeUnit.SECONDS));
         assertTrue("upload should run", service.uploaded.await(10, TimeUnit.SECONDS));
@@ -68,7 +68,7 @@ public final class DocViewUploadServiceTest extends LightJavaCodeInsightFixtureT
 
     public void testMissingSettingsStopsBeforeUpload() throws Exception {
         FakeUploadService service = new FakeUploadService(false);
-        EdtTestUtil.runInEdtAndWait(() -> service.upload(getProject(), new DocView("fake")));
+        EdtTestUtil.runInEdtAndWait(() -> service.upload(getProject(), new CodeDocument("fake")));
 
         assertTrue("settings check should run", service.checked.await(10, TimeUnit.SECONDS));
         assertEquals(1L, service.uploaded.getCount());
@@ -81,13 +81,13 @@ public final class DocViewUploadServiceTest extends LightJavaCodeInsightFixtureT
         CountDownLatch first = new CountDownLatch(1);
         DocViewUploadService service = new DocViewUploadService() {
             @Override public boolean checkSettings(com.intellij.openapi.project.Project project) { return true; }
-            @Override public void doUpload(com.intellij.openapi.project.Project project, DocView document) {
+            @Override public void doUpload(com.intellij.openapi.project.Project project, CodeDocument document) {
                 uploads.incrementAndGet();
                 ProgressManager.getInstance().getProgressIndicator().cancel();
                 first.countDown();
             }
         };
-        EdtTestUtil.runInEdtAndWait(() -> service.upload(getProject(), List.of(new DocView("one"), new DocView("two"))));
+        EdtTestUtil.runInEdtAndWait(() -> service.upload(getProject(), List.of(new CodeDocument("one"), new CodeDocument("two"))));
         assertTrue(first.await(10, TimeUnit.SECONDS));
         PlatformTestUtil.waitForAllBackgroundActivityToCalmDown();
         EdtTestUtil.runInEdtAndWait(PlatformTestUtil::dispatchAllInvocationEventsInIdeEventQueue);
@@ -122,7 +122,7 @@ public final class DocViewUploadServiceTest extends LightJavaCodeInsightFixtureT
                     });
             Throwable propagated = ApplicationManager.getApplication().executeOnPooledThread(() -> {
                 try {
-                    service.doUpload(canceledReadProject, new DocView("synthetic"));
+                    service.doUpload(canceledReadProject, new CodeDocument("synthetic"));
                     return null;
                 } catch (ProcessCanceledException actual) {
                     return actual;
@@ -158,7 +158,7 @@ public final class DocViewUploadServiceTest extends LightJavaCodeInsightFixtureT
                     }
                 }, getTestRootDisposable());
         try {
-            DocView document = new DocView("synthetic"); document.setPath("/test");
+            CodeDocument document = new CodeDocument("synthetic"); document.setPath("/test");
             ApplicationManager.getApplication().executeOnPooledThread(() ->
                     new YuQueServiceImpl().doUpload(getProject(), document)).get(10, TimeUnit.SECONDS);
             EdtTestUtil.runInEdtAndWait(PlatformTestUtil::dispatchAllInvocationEventsInIdeEventQueue);
@@ -209,7 +209,7 @@ public final class DocViewUploadServiceTest extends LightJavaCodeInsightFixtureT
         }
 
         @Override
-        public void doUpload(com.intellij.openapi.project.Project project, DocView docView) {
+        public void doUpload(com.intellij.openapi.project.Project project, CodeDocument docView) {
             uploadRanInBackground.set(!EventQueue.isDispatchThread());
             uploaded.countDown();
         }

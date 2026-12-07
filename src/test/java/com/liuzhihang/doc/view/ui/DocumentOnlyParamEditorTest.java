@@ -15,12 +15,12 @@ import com.intellij.testFramework.EdtTestUtil;
 import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.intellij.ui.treeStructure.treetable.ListTreeTableModelOnColumns;
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.constant.TranslationConstant;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import com.liuzhihang.doc.view.ui.treeview.ParamTreeTableView;
 
 import javax.swing.JButton;
 import javax.swing.JTextField;
-import com.liuzhihang.doc.view.common.Consts;
 import com.liuzhihang.doc.view.config.EasyDocConfigComponent;
 import javax.swing.tree.DefaultMutableTreeNode;
 import java.awt.Component;
@@ -226,14 +226,14 @@ public final class DocumentOnlyParamEditorTest extends LightJavaCodeInsightFixtu
     public void testInlineButtonsActOnTheirOwnRowAndDisableSyntheticRows() {
         EdtTestUtil.runInEdtAndWait(() -> {
             var root = new DefaultMutableTreeNode();
-            var writableRow = new DocViewParamData();
+            var writableRow = new DocumentParameterRow();
             writableRow.setName("writable");
-            var syntheticRow = new DocViewParamData();
+            var syntheticRow = new DocumentParameterRow();
             syntheticRow.setName("synthetic");
             root.add(new DefaultMutableTreeNode(writableRow));
             root.add(new DefaultMutableTreeNode(syntheticRow));
             var model = new ListTreeTableModelOnColumns(root, ParamTreeTableView.COLUMN_INFOS);
-            List<DocViewParamData> actions = new ArrayList<>();
+            List<DocumentParameterRow> actions = new ArrayList<>();
             var table = new ParamTreeTableView(model, row -> row == writableRow, actions::add, row -> row::setDesc);
 
             int column = ParamTreeTableView.ACTIONS_COLUMN;
@@ -252,7 +252,7 @@ public final class DocumentOnlyParamEditorTest extends LightJavaCodeInsightFixtu
         String provider = settings.getTranslator();
         String previous = settings.getWordMap().put("regencode", "重新生成的标识");
         try {
-            settings.setTranslator(Consts.LOCAL_DICTIONARY);
+            settings.setTranslator(TranslationConstant.LOCAL_DICTIONARY);
             EdtTestUtil.runInEdtAndWait(() -> {
                 var form = new ParamDocEditorForm(getProject(), file, myFixture.getEditor(), file.getClasses()[0]);
                 PlatformTestUtil.waitWithEventsDispatching("Doc Editor fields loaded", () -> field(form, "tableView") != null, 10);

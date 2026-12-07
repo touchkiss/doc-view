@@ -2,10 +2,10 @@ package com.liuzhihang.doc.view.contract;
 
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
 import com.liuzhihang.doc.view.utils.VelocityUtils;
 
@@ -33,8 +33,8 @@ public final class TemplateGuideExamplesTest extends LightJavaCodeInsightFixture
     }
 
     public void testTitleAndParamExamplesUseTheDocumentedInput() {
-        DocView doc = sample();
-        DocViewData data = new DocViewData(getProject(), doc);
+        CodeDocument doc = sample();
+        DocumentTemplateModel data = new DocumentTemplateModel(getProject(), doc);
         assertEquals("# 查询用户", VelocityUtils.render(snippetAfter("## 示例一："), data).strip());
         String table = VelocityUtils.render(snippetAfter("## 示例二："), data);
         assertTrue(table, table.contains("|id|String|用户编号|"));
@@ -42,15 +42,15 @@ public final class TemplateGuideExamplesTest extends LightJavaCodeInsightFixture
     }
 
     public void testRecursiveMacroIncludesChildrenAndStopsAtEmptyLists() {
-        DocView doc = sample();
-        Body profile = body("profile", "Profile", true, "用户资料");
-        Body address = body("address", "Address", false, "地址");
+        CodeDocument doc = sample();
+        SchemaNode profile = body("profile", "Profile", true, "用户资料");
+        SchemaNode address = body("address", "Address", false, "地址");
         address.getChildList().add(body("city", "String", true, "城市"));
         profile.getChildList().add(address);
         profile.getChildList().add(body("enabled", "Boolean", false, "启用状态"));
         doc.getReqBody().setChildList(List.of(profile));
         String table = VelocityUtils.render(snippetAfter("下面是可选的递归宏示例"),
-                new DocViewData(getProject(), doc));
+                new DocumentTemplateModel(getProject(), doc));
         assertTrue(table, table.contains("profile|Profile|是|"));
         assertTrue(table, table.contains("address|Address| 否|"));
         assertTrue(table, table.contains("city|String|是|"));
@@ -60,22 +60,22 @@ public final class TemplateGuideExamplesTest extends LightJavaCodeInsightFixture
 
         doc.getReqBody().setChildList(List.of());
         String empty = VelocityUtils.render(snippetAfter("下面是可选的递归宏示例"),
-                new DocViewData(getProject(), doc));
+                new DocumentTemplateModel(getProject(), doc));
         assertFalse(empty, empty.contains("Profile"));
         assertTrue(empty, empty.contains("|参数名|类型|必填|示例|描述|"));
     }
 
     public void testForkJson5AndCurlExampleRendersActualDocumentVariables() {
-        DocView doc = sample();
+        CodeDocument doc = sample();
         doc.setPath("/users");
         doc.setMethod("GET");
-        Body name = body("displayName", "String", true, "显示名称");
+        SchemaNode name = body("displayName", "String", true, "显示名称");
         name.setExample("sample");
         doc.getReqBody().setChildList(List.of(name));
-        Body count = body("count", "Integer", false, "结果数量");
+        SchemaNode count = body("count", "Integer", false, "结果数量");
         count.setExample("7");
         doc.getRespBody().setChildList(List.of(count));
-        String markdown = VelocityUtils.render(snippetAfter("## 示例三："), new DocViewData(getProject(), doc));
+        String markdown = VelocityUtils.render(snippetAfter("## 示例三："), new DocumentTemplateModel(getProject(), doc));
         assertTrue(markdown, markdown.contains("\"displayName\": \"sample\""));
         assertTrue(markdown, markdown.contains("\"count\": 7"));
         assertTrue(markdown, markdown.contains("```json5"));
@@ -103,10 +103,10 @@ public final class TemplateGuideExamplesTest extends LightJavaCodeInsightFixture
         return code.toString().stripTrailing();
     }
 
-    private static DocView sample() {
-        DocView doc = new DocView("查询用户");
+    private static CodeDocument sample() {
+        CodeDocument doc = new CodeDocument("查询用户");
         doc.setType(FrameworkEnum.SPRING);
-        Param param = new Param();
+        RequestParameter param = new RequestParameter();
         param.setName("id");
         param.setType("String");
         param.setRequired(true);
@@ -115,8 +115,8 @@ public final class TemplateGuideExamplesTest extends LightJavaCodeInsightFixture
         return doc;
     }
 
-    private static Body body(String name, String type, boolean required, String description) {
-        Body body = new Body();
+    private static SchemaNode body(String name, String type, boolean required, String description) {
+        SchemaNode body = new SchemaNode();
         body.setName(name);
         body.setType(type);
         body.setRequired(required);

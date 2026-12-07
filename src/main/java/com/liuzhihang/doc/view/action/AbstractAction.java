@@ -3,20 +3,27 @@ package com.liuzhihang.doc.view.action;
 import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
+import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.project.DumbService;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiDocumentManager;
+import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiMethod;
 import com.intellij.psi.SyntheticElement;
 import com.intellij.psi.util.PsiTreeUtil;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.utils.CustomPsiUtils;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /** Stateless adapter shared by commands which consume one source declaration. */
 public abstract class AbstractAction extends AnAction {
+    /** PSI and caret belonging to the same user selection. */
+    protected record DocumentTarget(Project project, PsiFile file, @Nullable Editor editor,
+                                    PsiClass type, @Nullable PsiMethod method) {}
+
     @Override
     public final @NotNull ActionUpdateThread getActionUpdateThread() {
         return ActionUpdateThread.BGT;
@@ -53,7 +60,7 @@ public abstract class AbstractAction extends AnAction {
             }
             PsiClass type = CustomPsiUtils.getProtoTargetClass(selection.editor(), selection.file());
             if (type == null) {
-                DocViewNotification.notifyError(project, DocViewBundle.message("notify.error.proto.no.message"));
+                NotificationUtil.notifyError(project, DocViewBundle.message("notify.error.proto.no.message"));
                 return;
             }
             target = new DocumentTarget(project, selection.file(), selection.editor(), type, null);
@@ -63,7 +70,7 @@ public abstract class AbstractAction extends AnAction {
         if (target != null && supports(target)) {
             perform(target);
         } else {
-            DocViewNotification.notifyError(project, DocViewBundle.message("notify.error.class"));
+            NotificationUtil.notifyError(project, DocViewBundle.message("notify.error.class"));
         }
     }
 

@@ -1,7 +1,7 @@
 package com.liuzhihang.doc.view.service.translator.impl;
 
 import com.intellij.psi.PsiElement;
-import com.liuzhihang.doc.view.common.util.StringUtil;
+import com.liuzhihang.doc.view.utils.StringUtil;
 import org.apache.commons.lang3.StringUtils;
 
 /**

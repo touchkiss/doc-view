@@ -10,8 +10,8 @@ import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.psi.util.PsiTypesUtil;
 import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.testsupport.AnnotationStubs;
 import com.liuzhihang.doc.view.utils.DocViewUtils;
@@ -118,8 +118,8 @@ public final class NoDocViewSourceTagsTest extends LightJavaCodeInsightFixtureTe
         assertFalse(DocViewUtils.isRequired(converted.findFieldByName("label", false)));
         assertFalse(DocViewUtils.isRequired(converted.findFieldByName("names", false)));
         assertFalse(DocViewUtils.isRequired(converted.findFieldByName("choice", false)));
-        Body parsed = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(converted));
-        Body snapshot = DtoSchemaCacheService.copyBody(parsed, null, false);
+        SchemaNode parsed = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(converted));
+        SchemaNode snapshot = DtoSchemaCacheService.copyBody(parsed, null, false);
         assertTrue(snapshot.getChildList().stream().filter(row -> "id".equals(row.getName()))
                 .findFirst().orElseThrow().getRequired());
     }
@@ -134,7 +134,7 @@ public final class NoDocViewSourceTagsTest extends LightJavaCodeInsightFixtureTe
                 """);
         String originalSource = model.getContainingFile().getText();
         PsiField field = model.findFieldByName("value", false);
-        DocViewParamData edit = new DocViewParamData();
+        DocumentParameterRow edit = new DocumentParameterRow();
         edit.setRequired(true);
         edit.setDesc("标准字段说明");
         DocViewUtils.writeComment(getProject(), Map.of(field, edit));

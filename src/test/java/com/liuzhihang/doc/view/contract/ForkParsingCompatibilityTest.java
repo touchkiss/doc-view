@@ -7,9 +7,9 @@ import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.config.UrlRewriteRule;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.service.impl.SpringDocViewServiceImpl;
 import com.liuzhihang.doc.view.utils.CustomPsiCommentUtils;
 import com.liuzhihang.doc.view.utils.DocViewUtils;
@@ -65,9 +65,9 @@ public final class ForkParsingCompatibilityTest extends LightJavaCodeInsightFixt
                     @JsonDeserialize(contentUsing=StringDeserializer.class) java.util.List<Long> userIds) {}
                 """);
         myFixture.addClass("package fork.parser; class Names { static final String IDS = \"user_ids\"; }");
-        Body body = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(record));
+        SchemaNode body = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(record));
         assertEquals(1, body.getChildList().size());
-        Body ids = body.getChildList().get(0);
+        SchemaNode ids = body.getChildList().get(0);
         assertEquals("user_ids", ids.getName());
         assertTrue(ids.isCollection());
         assertEquals("List<String>", ids.getType());
@@ -95,8 +95,8 @@ public final class ForkParsingCompatibilityTest extends LightJavaCodeInsightFixt
                     private int code = 100;
                 }
                 """);
-        Body body = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(dto));
-        Body id = child(body, "id");
+        SchemaNode body = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(dto));
+        SchemaNode id = child(body, "id");
         assertEquals("String", id.getType());
         assertEquals("0", id.getExample());
         assertEquals("2.1", id.getSince());
@@ -108,7 +108,7 @@ public final class ForkParsingCompatibilityTest extends LightJavaCodeInsightFixt
     public void testSharedNestedRecordIsNotDroppedOnSiblingBranch() {
         PsiClass leaf = myFixture.addClass("package fork.parser; public record Leaf(String value) {}");
         PsiClass root = myFixture.addClass("package fork.parser; public record Pair(Leaf left, Leaf right) {}");
-        Body body = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(root));
+        SchemaNode body = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(root));
         assertEquals(2, body.getChildList().size());
         assertEquals("value", child(body, "left").getChildList().get(0).getName());
         assertEquals("value", child(body, "right").getChildList().get(0).getName());
@@ -118,11 +118,11 @@ public final class ForkParsingCompatibilityTest extends LightJavaCodeInsightFixt
     public void testCollectionProjectionMarksOnlySyntheticLayer() {
         myFixture.addClass("package fork.parser; public class Item { private String element; }");
         PsiClass root = myFixture.addClass("package fork.parser; public record Batch(java.util.List<Item> values) {}");
-        Body body = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(root));
-        Body values = child(body, "values");
+        SchemaNode body = ParamPsiUtils.buildRespBody(PsiTypesUtil.getClassType(root));
+        SchemaNode values = child(body, "values");
         assertTrue(values.isCollection());
         assertFalse(values.isSyntheticContainerNode());
-        Body wrapper = values.getChildList().get(0);
+        SchemaNode wrapper = values.getChildList().get(0);
         assertEquals("element", wrapper.getName());
         assertTrue(wrapper.isSyntheticContainerNode());
         assertFalse(child(wrapper, "element").isSyntheticContainerNode());
@@ -131,7 +131,7 @@ public final class ForkParsingCompatibilityTest extends LightJavaCodeInsightFixt
     public void testDepthLimitAlsoBoundsRecordTraversal() {
         myFixture.addClass("package fork.parser; public record Leaf(String value) {}");
         PsiClass root = myFixture.addClass("package fork.parser; public record Root(Leaf child) {}");
-        Body result = new Body();
+        SchemaNode result = new SchemaNode();
         ParamPsiUtils.buildBodyList(root, null, result, ParamPsiUtils.DtoParsingContext.root(1));
         assertEquals(1, result.getChildList().size());
         assertTrue(result.getChildList().get(0).getChildList().isEmpty());
@@ -153,7 +153,7 @@ public final class ForkParsingCompatibilityTest extends LightJavaCodeInsightFixt
                     @GetMapping(path={PATH, "/ignored"}) public void users() {}
                 }
                 """);
-        DocView doc = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, controller.getMethods()[0]);
+        CodeDocument doc = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, controller.getMethods()[0]);
         assertEquals("/public/users", doc.getPath());
     }
 
@@ -186,7 +186,7 @@ public final class ForkParsingCompatibilityTest extends LightJavaCodeInsightFixt
         PsiMethod method = controller.getMethods()[0];
         assertEquals("correct description continued text", CustomPsiCommentUtils.paramDocComment(
                 method.getDocComment(), method.getParameterList().getParameters()[0]));
-        Param first = SpringPsiUtils.buildFormParam(method).get(0);
+        RequestParameter first = SpringPsiUtils.buildFormParam(method).get(0);
         assertEquals("user_id", first.getName());
         assertEquals("42", first.getExample());
         assertEquals("correct description continued text", first.getDesc());
@@ -209,7 +209,7 @@ public final class ForkParsingCompatibilityTest extends LightJavaCodeInsightFixt
         assertTrue(description, description.contains("最小值:3;"));
     }
 
-    private Body child(Body parent, String name) {
+    private SchemaNode child(SchemaNode parent, String name) {
         return parent.getChildList().stream().filter(body -> name.equals(body.getName())).findFirst().orElseThrow();
     }
 

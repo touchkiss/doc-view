@@ -72,7 +72,7 @@ public class WriterService {
             }
         }
         return new JavaChange(SmartPointerManager.createPointer(target), modificationStamp(target.getContainingFile()),
-                text, Math.min(10, com.liuzhihang.doc.view.common.util.StringUtil.endCount(generated, '\n')), merging);
+                text, Math.min(10, com.liuzhihang.doc.view.utils.StringUtil.endCount(generated, '\n')), merging);
     }
 
     public void applyJavadocs(Project project, List<JavaChange> changes) {

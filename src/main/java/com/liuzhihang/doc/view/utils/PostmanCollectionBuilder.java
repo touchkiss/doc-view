@@ -4,8 +4,7 @@ import com.google.gson.*;
 import com.liuzhihang.doc.view.dto.*;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import org.apache.commons.lang3.StringUtils;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
+import static com.liuzhihang.doc.view.utils.RequestExamplePath.encode;
 import java.util.*;
 
 /** Builds a Postman Collection v2.1 containing one HTTP request. */
@@ -15,28 +14,16 @@ public final class PostmanCollectionBuilder {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private PostmanCollectionBuilder() {}
 
-    public static String build(DocView doc) {
+    public static String build(CodeDocument doc) {
         if (doc == null || StringUtils.isBlank(doc.getMethod()) || StringUtils.isBlank(doc.getPath())) {
             return "";
         }
         String method = doc.getMethod().toUpperCase(Locale.ROOT);
         boolean bodyMethod = Set.of("POST", "PUT", "PATCH").contains(method);
         boolean json = doc.getContentType() == ContentTypeEnum.JSON;
-        String path = doc.getPath();
-        List<Param> remaining = new ArrayList<>();
-        if (doc.getReqParamList() != null) {
-            for (Param p : doc.getReqParamList()) {
-                if (p == null || StringUtils.isBlank(p.getName())) {
-                    continue;
-                }
-                String marker = "{" + p.getName() + "}";
-                if (path.contains(marker)) {
-                    path = path.replace(marker, encode(StringUtils.defaultString(p.getExample())));
-                } else {
-                    remaining.add(p);
-                }
-            }
-        }
+        var example = RequestExamplePath.resolve(doc);
+        String path = example.path();
+        List<RequestParameter> remaining = example.remaining();
         JsonObject root = new JsonObject();
         JsonObject info = new JsonObject();
         JsonObject item = new JsonObject();
@@ -52,7 +39,7 @@ public final class PostmanCollectionBuilder {
         JsonArray headers = new JsonArray();
         boolean hasType = false;
         if (doc.getHeaderList() != null) {
-            for (Header h : doc.getHeaderList()) {
+            for (RequestHeader h : doc.getHeaderList()) {
                 if (h == null || StringUtils.isBlank(h.getName())) {
                     continue;
                 }
@@ -70,7 +57,7 @@ public final class PostmanCollectionBuilder {
         JsonArray items = new JsonArray(); items.add(item); root.add("item", items);
         return GSON.toJson(root);
     }
-    private static void addBody(DocView doc, List<Param> remaining, boolean bodyMethod, boolean json,
+    private static void addBody(CodeDocument doc, List<RequestParameter> remaining, boolean bodyMethod, boolean json,
                                 boolean hasType, JsonArray headers, JsonObject request) {
         if (!bodyMethod) {
             return;
@@ -90,11 +77,11 @@ public final class PostmanCollectionBuilder {
         }
     }
 
-    private static void addFormBody(DocView doc, List<Param> remaining, boolean hasType,
+    private static void addFormBody(CodeDocument doc, List<RequestParameter> remaining, boolean hasType,
                                     JsonArray headers, JsonObject request) {
         JsonObject body = new JsonObject();
         JsonArray fields = new JsonArray();
-        for (Param p : remaining) {
+        for (RequestParameter p : remaining) {
             fields.add(pair(p.getName(), p.getExample(), p.getDesc()));
         }
         if (remaining.isEmpty()) {
@@ -111,12 +98,12 @@ public final class PostmanCollectionBuilder {
         }
     }
 
-    private static String buildUrl(String path, List<Param> remaining, boolean bodyMethod, boolean json, JsonObject url) {
+    private static String buildUrl(String path, List<RequestParameter> remaining, boolean bodyMethod, boolean json, JsonObject url) {
         StringBuilder rawUrl = new StringBuilder("{{host}}").append(path);
         if ((!bodyMethod || json) && !remaining.isEmpty()) {
             JsonArray query = new JsonArray();
             boolean first = !path.contains("?");
-            for (Param p : remaining) {
+            for (RequestParameter p : remaining) {
                 query.add(pair(p.getName(), p.getExample(), p.getDesc()));
                 rawUrl.append(first ? '?' : '&').append(encode(p.getName())).append('=').append(encode(StringUtils.defaultString(p.getExample()))); first = false;
             }
@@ -132,5 +119,4 @@ public final class PostmanCollectionBuilder {
         }
         return object;
     }
-    private static String encode(String value) { return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20"); }
 }

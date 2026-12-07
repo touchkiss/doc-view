@@ -14,9 +14,9 @@ import com.intellij.testFramework.IndexingTestUtil;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.config.TemplateSettings;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
 import com.liuzhihang.doc.view.service.DocViewService;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.service.impl.DubboDocViewServiceImpl;
@@ -146,7 +146,7 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
         DtoSchemaCacheService cacheService = DtoSchemaCacheService.getInstance(getProject());
         cacheService.clear();
         DtoSchemaCacheService.DtoSchemaCacheKey oldKey = cacheService.key("response", "performance.cache.Late");
-        Body oldSnapshot = new Body();
+        SchemaNode oldSnapshot = new SchemaNode();
         oldSnapshot.setName("old");
         cacheService.putBody(oldKey, oldSnapshot);
 
@@ -158,7 +158,7 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
                 }
                 """);
         DtoSchemaCacheService.DtoSchemaCacheKey currentKey = cacheService.key("response", "performance.cache.Late");
-        Body currentSnapshot = new Body();
+        SchemaNode currentSnapshot = new SchemaNode();
         currentSnapshot.setName("current");
         cacheService.putBody(currentKey, currentSnapshot);
 
@@ -180,7 +180,7 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
         Future<Boolean> cancelled = ApplicationManager.getApplication().executeOnPooledThread(() -> {
             try {
                 ProgressManager.getInstance().runProcess(() ->
-                        ApplicationManager.getApplication().runReadAction((Computable<List<DocView>>) () -> {
+                        ApplicationManager.getApplication().runReadAction((Computable<List<CodeDocument>>) () -> {
                             // Cancel after runProcess has installed this indicator, immediately before generation.
                             indicator.cancel();
                             return service.buildDoc(serviceClass, null);
@@ -201,8 +201,8 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
         AtomicInteger builtMethods = new AtomicInteger();
         DocViewService service = new SpringDocViewServiceImpl() {
             @Override
-            public DocView buildClassMethodDoc(PsiClass psiClass, PsiMethod method) {
-                DocView result = super.buildClassMethodDoc(psiClass, method);
+            public CodeDocument buildClassMethodDoc(PsiClass psiClass, PsiMethod method) {
+                CodeDocument result = super.buildClassMethodDoc(psiClass, method);
                 builtMethods.incrementAndGet();
                 indicator.cancel();
                 return result;
@@ -217,8 +217,8 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
         AtomicInteger builtMethods = new AtomicInteger();
         DocViewService service = new DubboDocViewServiceImpl() {
             @Override
-            public DocView buildClassMethodDoc(PsiClass psiClass, PsiMethod method) {
-                DocView result = super.buildClassMethodDoc(psiClass, method);
+            public CodeDocument buildClassMethodDoc(PsiClass psiClass, PsiMethod method) {
+                CodeDocument result = super.buildClassMethodDoc(psiClass, method);
                 builtMethods.incrementAndGet();
                 indicator.cancel();
                 return result;
@@ -233,7 +233,7 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
         Future<Boolean> cancelled = ApplicationManager.getApplication().executeOnPooledThread(() -> {
             try {
                 ProgressManager.getInstance().runProcess(() ->
-                        ApplicationManager.getApplication().runReadAction((Computable<List<DocView>>) () ->
+                        ApplicationManager.getApplication().runReadAction((Computable<List<CodeDocument>>) () ->
                                 service.buildDoc(psiClass, null)), indicator);
                 return false;
             } catch (ProcessCanceledException expected) {
@@ -253,13 +253,13 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
         List<Long> markdownNanos = new ArrayList<>();
 
         cacheService.clear();
-        List<DocView> warmupDocs = build(service, targetClass);
+        List<CodeDocument> warmupDocs = build(service, targetClass);
         renderAll(warmupDocs);
 
         for (int sample = 0; sample < SAMPLE_COUNT; sample++) {
             cacheService.clear(); // Deliberately outside the timed section.
             long started = System.nanoTime();
-            List<DocView> docs = build(service, targetClass);
+            List<CodeDocument> docs = build(service, targetClass);
             coldBuildNanos.add(System.nanoTime() - started);
             assertEquals(workload.methodCount(), docs.size());
 
@@ -273,14 +273,14 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
 
         List<String> coldExpectedMarkdown = expectedMarkdown;
         cacheService.clear();
-        List<DocView> warmDocs = build(service, targetClass);
+        List<CodeDocument> warmDocs = build(service, targetClass);
         expectedMarkdown = renderAll(warmDocs);
         assertEquals("Warm schema cache changed the generated Markdown", coldExpectedMarkdown, expectedMarkdown);
-        long bodyNodes = warmDocs.stream().map(DocView::getRespBody).mapToLong(this::countNodes).sum();
+        long bodyNodes = warmDocs.stream().map(CodeDocument::getRespBody).mapToLong(this::countNodes).sum();
 
         for (int sample = 0; sample < SAMPLE_COUNT; sample++) {
             long started = System.nanoTime();
-            List<DocView> docs = build(service, targetClass);
+            List<CodeDocument> docs = build(service, targetClass);
             warmBuildNanos.add(System.nanoTime() - started);
             assertEquals(workload.methodCount(), docs.size());
 
@@ -301,13 +301,13 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
                 expectedMarkdown.stream().mapToInt(String::length).sum(), cacheEntryCount(cacheService));
     }
 
-    private List<DocView> build(DocViewService service, PsiClass targetClass) {
+    private List<CodeDocument> build(DocViewService service, PsiClass targetClass) {
         return ReadAction.computeBlocking(() -> service.buildDoc(targetClass, null));
     }
 
-    private List<String> renderAll(List<DocView> docs) {
+    private List<String> renderAll(List<CodeDocument> docs) {
         return ReadAction.computeBlocking(() -> docs.stream()
-                .map(doc -> DocViewData.markdownText(getProject(), doc))
+                .map(doc -> DocumentTemplateModel.markdownText(getProject(), doc))
                 .toList());
     }
 
@@ -458,7 +458,7 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
 
     private int generateAndCount(DocViewService service, PsiClass targetClass,
                                  DtoSchemaCacheService cacheService, String expectedSchema) {
-        List<DocView> docs = build(service, targetClass);
+        List<CodeDocument> docs = build(service, targetClass);
         assertEquals(1, docs.size());
         String currentSchema = schemaFingerprint(docs.get(0).getRespBody());
         if (expectedSchema != null) {
@@ -467,7 +467,7 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
         return cacheEntryCount(cacheService);
     }
 
-    private String schemaFingerprint(Body root) {
+    private String schemaFingerprint(SchemaNode root) {
         if (root == null) {
             return "<no-body>";
         }
@@ -476,14 +476,14 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
         return result.toString();
     }
 
-    private void appendSchema(Body node, StringBuilder result, int depth) {
+    private void appendSchema(SchemaNode node, StringBuilder result, int depth) {
         result.append("  ".repeat(depth)).append(node.getName()).append(':').append(node.getType()).append('\n');
-        for (Body child : node.getChildList()) {
+        for (SchemaNode child : node.getChildList()) {
             appendSchema(child, result, depth + 1);
         }
     }
 
-    private long countNodes(Body root) {
+    private long countNodes(SchemaNode root) {
         if (root == null) {
             return 0;
         }
@@ -495,7 +495,7 @@ public final class GenerationPerformanceBaselineTest extends LightJavaCodeInsigh
     }
 
     private long cachedBodyNodeCount(DtoSchemaCacheService cacheService) {
-        return cacheMap(cacheService).values().stream().map(Body.class::cast).mapToLong(this::countNodes).sum();
+        return cacheMap(cacheService).values().stream().map(SchemaNode.class::cast).mapToLong(this::countNodes).sum();
     }
 
     private Map<?, ?> cacheMap(DtoSchemaCacheService cacheService) {

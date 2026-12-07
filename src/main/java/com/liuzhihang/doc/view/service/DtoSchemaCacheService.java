@@ -6,7 +6,7 @@ import com.intellij.openapi.project.Project;
 import com.intellij.psi.util.PsiModificationTracker;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.config.TemplateSettings;
-import com.liuzhihang.doc.view.dto.Body;
+import com.liuzhihang.doc.view.dto.SchemaNode;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,7 +19,7 @@ public final class DtoSchemaCacheService {
 
     private final Project project;
     private final Object cacheLock = new Object();
-    private final Map<DtoSchemaCacheKey, Body> bodyCache = new HashMap<>();
+    private final Map<DtoSchemaCacheKey, SchemaNode> bodyCache = new HashMap<>();
     private CacheEpoch cacheEpoch;
 
     public DtoSchemaCacheService(@NotNull Project project) {
@@ -31,8 +31,8 @@ public final class DtoSchemaCacheService {
     }
 
     @Nullable
-    public Body getBody(@NotNull DtoSchemaCacheKey key) {
-        Body cached;
+    public SchemaNode getBody(@NotNull DtoSchemaCacheKey key) {
+        SchemaNode cached;
         synchronized (cacheLock) {
             CacheEpoch currentEpoch = observeEpochLocked();
             if (!key.matches(currentEpoch)) {
@@ -44,21 +44,21 @@ public final class DtoSchemaCacheService {
             return null;
         }
 
-        Body copy = copyBody(cached, null, false);
+        SchemaNode copy = copyBody(cached, null, false);
         synchronized (cacheLock) {
             CacheEpoch currentEpoch = observeEpochLocked();
             return key.matches(currentEpoch) && bodyCache.get(key) == cached ? copy : null;
         }
     }
 
-    public void putBody(@NotNull DtoSchemaCacheKey key, @NotNull Body body) {
+    public void putBody(@NotNull DtoSchemaCacheKey key, @NotNull SchemaNode body) {
         synchronized (cacheLock) {
             if (!key.matches(observeEpochLocked())) {
                 return;
             }
         }
 
-        Body copy = copyBody(body, null, false);
+        SchemaNode copy = copyBody(body, null, false);
         synchronized (cacheLock) {
             CacheEpoch currentEpoch = observeEpochLocked();
             if (key.matches(currentEpoch)) {
@@ -91,9 +91,9 @@ public final class DtoSchemaCacheService {
     }
 
     @NotNull
-    public static Body copyBody(@NotNull Body source, Body parent, boolean keepPsiElement) {
+    public static SchemaNode copyBody(@NotNull SchemaNode source, SchemaNode parent, boolean keepPsiElement) {
         ProgressManager.checkCanceled();
-        Body copy = new Body();
+        SchemaNode copy = new SchemaNode();
         if (keepPsiElement) {
             copy.setPsiElement(source.getPsiElement());
         }
@@ -110,7 +110,7 @@ public final class DtoSchemaCacheService {
         copy.setMap(source.isMap());
         copy.setSyntheticContainerNode(source.isSyntheticContainerNode());
         copy.setOmitFromExample(source.isOmitFromExample());
-        for (Body child : source.getChildList()) {
+        for (SchemaNode child : source.getChildList()) {
             ProgressManager.checkCanceled();
             copy.getChildList().add(copyBody(child, copy, keepPsiElement));
         }

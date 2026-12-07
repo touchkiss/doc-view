@@ -12,10 +12,15 @@ import com.intellij.psi.PsiJavaFile;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.openapi.command.WriteCommandAction;
-import com.liuzhihang.doc.view.common.Consts;
 import com.sun.net.httpserver.HttpServer;
+import com.liuzhihang.doc.view.constant.TranslationConstant;
 import com.liuzhihang.doc.view.utils.CustomPsiCommentUtils;
 import com.liuzhihang.doc.view.config.EasyDocConfig;
+import com.liuzhihang.doc.view.config.EasyDocConfigComponent;
+import com.intellij.util.ui.UIUtil;
+import com.intellij.util.xmlb.XmlSerializer;
+import com.liuzhihang.doc.view.service.javadoc.variable.JavadocVariableGeneratorService;
+import com.liuzhihang.doc.view.kdoc.service.variable.KdocVariableGeneratorService;
 import com.liuzhihang.doc.view.service.KdocSupport;
 import com.liuzhihang.doc.view.service.PackageInfoService;
 import com.liuzhihang.doc.view.service.WriterService;
@@ -25,6 +30,8 @@ import org.jetbrains.kotlin.psi.KtFile;
 import org.jetbrains.kotlin.psi.KtNamedFunction;
 
 import javax.swing.KeyStroke;
+import javax.swing.JLabel;
+import javax.swing.JTextField;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
@@ -86,7 +93,7 @@ public class SourceCommentsTest extends LightJavaCodeInsightFixtureTestCase {
         String url = settings.getOpenAiApiUrl();
         String key = settings.getOpenAiApiKey();
         try {
-            settings.setTranslator(Consts.OPENAI_GPT);
+            settings.setTranslator(TranslationConstant.OPENAI_GPT);
             settings.setOpenAiApiUrl("http://127.0.0.1:" + server.getAddress().getPort());
             settings.setOpenAiApiKey("");
             myFixture.testAction(ActionManager.getInstance().getAction(actionId));
@@ -274,7 +281,7 @@ public class SourceCommentsTest extends LightJavaCodeInsightFixtureTestCase {
         String httpMethod = settings.getCustomHttpMethod();
         int timeout = settings.getTimeout();
         try {
-            settings.setTranslator(Consts.CUSTOM_URL);
+            settings.setTranslator(TranslationConstant.CUSTOM_URL);
             settings.setCustomUrl("http://127.0.0.1:" + server.getAddress().getPort() + "/?q={query}");
             settings.setCustomHttpMethod("GET");
             settings.setTimeout(15000);
@@ -326,6 +333,62 @@ public class SourceCommentsTest extends LightJavaCodeInsightFixtureTestCase {
         assertEquals("项目词典", tabs.getTitleAt(2));
         configurable.reset();
         configurable.disposeUIResources();
+    }
+
+    public void testApplyingTimeoutPreservesTermSavedAfterSettingsOpened() throws Exception {
+        var component = service(EasyDocConfigComponent.class);
+        var saved = XmlSerializer.serialize(component.getState());
+        assertNotNull(saved);
+        var settings = component.getState();
+        var page = new CommonSettingsConfigurable();
+        try {
+            settings.setTranslator(TranslationConstant.LOCAL_DICTIONARY);
+            settings.setTimeout(1000);
+            var panel = page.createComponent();
+            page.reset();
+            String scope = EasyDocConfig.projectKey(getProject());
+            settings.updateMapping(scope, "reviewedTerm", "审阅后新增");
+            assertFalse(page.isModified());
+
+            var timeoutLabel = UIUtil.uiTraverser(panel).filter(JLabel.class)
+                    .find(label -> "超时时间(ms)".equals(label.getText()));
+            assertNotNull(timeoutLabel);
+            ((JTextField) timeoutLabel.getLabelFor()).setText("2500");
+            assertTrue(page.isModified());
+            page.apply();
+            assertEquals(2500, settings.getTimeout());
+            assertEquals("审阅后新增", settings.projectMappings(getProject()).get("reviewedTerm"));
+            assertFalse(page.isModified());
+        } finally {
+            page.disposeUIResources();
+            component.loadState(XmlSerializer.deserialize(saved, EasyDocConfig.class));
+        }
+    }
+
+    public void testSharedVariablesUseLanguageSpecificPreferences() {
+        var javaClass = myFixture.addClass("class Sample {}");
+        var kotlinFile = (KtFile) myFixture.configureByText(KotlinFileType.INSTANCE, "class SampleKt");
+        var settings = config();
+        String javaAuthor = settings.getAuthor();
+        String kotlinAuthor = settings.getKdocAuthor();
+        String javaDate = settings.getDateFormat();
+        String kotlinDate = settings.getKdocDateFormat();
+        try {
+            settings.setAuthor("Java author");
+            settings.setKdocAuthor("KDoc author");
+            settings.setDateFormat("'java-date'");
+            settings.setKdocDateFormat("'kdoc-date'");
+            String template = "$AUTHOR$ $DATE$ $SINCE$ $VERSION$";
+            assertEquals("Java author java-date 1.0.0 1.0.0", service(JavadocVariableGeneratorService.class)
+                    .prepare(javaClass, template, Map.of(), Map.of()).get());
+            assertEquals("KDoc author kdoc-date 1.0.0 1.0.0", service(KdocVariableGeneratorService.class)
+                    .prepare(kotlinFile.getDeclarations().getFirst(), template, Map.of(), Map.of()).get());
+        } finally {
+            settings.setAuthor(javaAuthor);
+            settings.setKdocAuthor(kotlinAuthor);
+            settings.setDateFormat(javaDate);
+            settings.setKdocDateFormat(kotlinDate);
+        }
     }
 
     public void testKdocSettingsAndTemplateFormsCanBeCreated() {

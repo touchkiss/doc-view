@@ -3,7 +3,7 @@ package com.liuzhihang.doc.view.contract;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiMethod;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.service.DocViewService;
 import org.jetbrains.annotations.NotNull;
 
@@ -13,7 +13,7 @@ import java.util.List;
 public final class DocViewServiceDuplicateNameCompatibilityTest extends LightJavaCodeInsightFixtureTestCase {
 
     public void testWholeClassBuildKeepsFirstDuplicateAndSuffixesLaterDuplicatesWithGlobalIndexes() {
-        List<DocView> result = buildWholeClassDocs(fixtureClass());
+        List<CodeDocument> result = buildWholeClassDocs(fixtureClass());
 
         assertEquals(5, result.size());
         assertEquals("查询用户", result.get(0).getName());
@@ -22,40 +22,40 @@ public final class DocViewServiceDuplicateNameCompatibilityTest extends LightJav
     }
 
     public void testWholeClassBuildKeepsUniqueNamesAndProducesDistinctNames() {
-        List<DocView> result = buildWholeClassDocs(fixtureClass());
+        List<CodeDocument> result = buildWholeClassDocs(fixtureClass());
 
         assertEquals("健康检查", result.get(1).getName());
         assertEquals("更新用户", result.get(3).getName());
-        List<String> names = result.stream().map(DocView::getName).toList();
+        List<String> names = result.stream().map(CodeDocument::getName).toList();
         assertEquals(names.size(), new HashSet<>(names).size());
     }
 
     public void testSingleMethodBuildLeavesNameUnchanged() {
         PsiClass fixtureClass = fixtureClass();
         PsiMethod targetMethod = fixtureClass.findMethodsByName("queryUser", false)[0];
-        DocView methodDoc = new DocView("查询用户");
-        DocViewService service = minimalService(List.of(new DocView("错误路径")), methodDoc);
+        CodeDocument methodDoc = new CodeDocument("查询用户");
+        DocViewService service = minimalService(List.of(new CodeDocument("错误路径")), methodDoc);
 
-        List<DocView> result = service.buildDoc(fixtureClass, targetMethod);
+        List<CodeDocument> result = service.buildDoc(fixtureClass, targetMethod);
 
         assertEquals(1, result.size());
         assertEquals("查询用户", result.get(0).getName());
     }
 
-    private List<DocView> buildWholeClassDocs(PsiClass fixtureClass) {
-        List<DocView> classDocs = List.of(
-                new DocView("查询用户"),
-                new DocView("健康检查"),
-                new DocView("查询用户"),
-                new DocView("更新用户"),
-                new DocView("查询用户")
+    private List<CodeDocument> buildWholeClassDocs(PsiClass fixtureClass) {
+        List<CodeDocument> classDocs = List.of(
+                new CodeDocument("查询用户"),
+                new CodeDocument("健康检查"),
+                new CodeDocument("查询用户"),
+                new CodeDocument("更新用户"),
+                new CodeDocument("查询用户")
         );
-        DocViewService service = minimalService(classDocs, new DocView("未使用"));
+        DocViewService service = minimalService(classDocs, new CodeDocument("未使用"));
 
         return service.buildDoc(fixtureClass, null);
     }
 
-    private DocViewService minimalService(List<DocView> classDocs, DocView methodDoc) {
+    private DocViewService minimalService(List<CodeDocument> classDocs, CodeDocument methodDoc) {
         return new DocViewService() {
             @Override
             public boolean checkMethod(@NotNull PsiMethod targetMethod) {
@@ -63,12 +63,12 @@ public final class DocViewServiceDuplicateNameCompatibilityTest extends LightJav
             }
 
             @Override
-            public List<DocView> buildClassDoc(@NotNull PsiClass psiClass) {
+            public List<CodeDocument> buildClassDoc(@NotNull PsiClass psiClass) {
                 return classDocs;
             }
 
             @Override
-            public @NotNull DocView buildClassMethodDoc(PsiClass psiClass, @NotNull PsiMethod psiMethod) {
+            public @NotNull CodeDocument buildClassMethodDoc(PsiClass psiClass, @NotNull PsiMethod psiMethod) {
                 return methodDoc;
             }
         };

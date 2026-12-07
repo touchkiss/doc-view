@@ -3,10 +3,10 @@ package com.liuzhihang.doc.view.contract;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiMethod;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.service.impl.DubboDocViewServiceImpl;
@@ -59,7 +59,7 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
                     public void find(@RequestParam String id) {}
                 }
                 """);
-        DocView doc = spring(controller, "find");
+        CodeDocument doc = spring(controller, "find");
         assertEquals("2024-12-01", doc.getReqParamList().get(0).getSince());
         assertEquals("2.1", doc.getReqParamList().get(0).getVersion());
         assertEquals("2024-12-01|2.1", customMetadata(doc));
@@ -83,10 +83,10 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
                 }
                 """);
         for (int attempt = 0; attempt < 2; attempt++) {
-            DocView doc = spring(controller, "save");
+            CodeDocument doc = spring(controller, "save");
             assertFieldMetadata(doc.getReqBody(), "name", "2024-10-02", "1.5");
             assertFieldMetadata(doc.getRespBody(), "name", "2024-10-02", "1.5");
-            DocViewData data = new DocViewData(getProject(), doc);
+            DocumentTemplateModel data = new DocumentTemplateModel(getProject(), doc);
             assertTrue(data.getRequestBody(), data.getRequestBody().contains("|2024-10-02-1.5|"));
             assertTrue(data.getResponseParam(), data.getResponseParam().contains("|2024-10-02-1.5|"));
             assertEquals("method-date|method-version", customMetadata(doc));
@@ -104,12 +104,12 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
                     public void find(Payload query) {}
                 }
                 """);
-        DocView doc = spring(controller, "find");
-        Param field = doc.getReqParamList().stream()
+        CodeDocument doc = spring(controller, "find");
+        RequestParameter field = doc.getReqParamList().stream()
                 .filter(param -> "name".equals(param.getName())).findFirst().orElseThrow();
         assertEquals("2024-10-02", field.getSince());
         assertEquals("1.5", field.getVersion());
-        assertTrue(new DocViewData(getProject(), doc).getRequestParam().contains("|2024-10-02-1.5|"));
+        assertTrue(new DocumentTemplateModel(getProject(), doc).getRequestParam().contains("|2024-10-02-1.5|"));
     }
 
     public void testMultilineMetadataPreservesWordsWithoutCommentMarkers() {
@@ -144,12 +144,12 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
                 }
                 """);
 
-        DocView doc = spring(controller, "find");
+        CodeDocument doc = spring(controller, "find");
         assertEquals("2025-01-01 public beta|2.0 stable release", customMetadata(doc));
         assertEquals("2025-01-01 public beta", doc.getReqParamList().get(0).getSince());
         assertEquals("2.0 stable release", doc.getReqParamList().get(0).getVersion());
         assertFieldMetadata(doc.getRespBody(), "name", "2024-10-02 public beta", "1.5 stable release");
-        String table = new DocViewData(getProject(), doc).getResponseParam();
+        String table = new DocumentTemplateModel(getProject(), doc).getResponseParam();
         assertTrue(table, table.contains("|2024-10-02 public beta-1.5 stable release|"));
     }
 
@@ -168,7 +168,7 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
                     void find(String id);
                 }
                 """);
-        DocView doc = new DubboDocViewServiceImpl().buildClassMethodDoc(service,
+        CodeDocument doc = new DubboDocViewServiceImpl().buildClassMethodDoc(service,
                 service.findMethodsByName("find", false)[0]);
         assertEquals("2025-01-01 public beta|2.0 stable release", customMetadata(doc));
         assertFieldMetadata(doc.getReqBody(), "id", "2025-01-01 public beta", "2.0 stable release");
@@ -191,7 +191,7 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
                 """);
         PsiMethod method = service.findMethodsByName("query", false)[0];
         for (int attempt = 0; attempt < 2; attempt++) {
-            DocView doc = new DubboDocViewServiceImpl().buildClassMethodDoc(service, method);
+            CodeDocument doc = new DubboDocViewServiceImpl().buildClassMethodDoc(service, method);
             assertEquals("2025-02-01|3.0", customMetadata(doc));
             assertFieldMetadata(doc.getReqBody(), "id", "2025-02-01", "3.0");
             assertFieldMetadata(child(doc.getReqBody(), "payload"), "name", "2024-10-02", "1.5");
@@ -214,11 +214,11 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
                     public void plain() {}
                 }
                 """);
-        DocView doc = spring(controller, "plain");
+        CodeDocument doc = spring(controller, "plain");
         assertEquals("|", customMetadata(doc));
         for (Locale locale : List.of(Locale.ENGLISH, Locale.SIMPLIFIED_CHINESE)) {
             String markdown = VelocityUtils.render(bundle(locale).getString("template.spring.init"),
-                    new DocViewData(getProject(), doc));
+                    new DocumentTemplateModel(getProject(), doc));
             assertFalse(markdown, markdown.contains("生效时间"));
             assertFalse(markdown, markdown.contains("接口版本"));
             assertFalse(markdown, markdown.contains("class-date"));
@@ -228,9 +228,9 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
     }
 
     public void testDescriptionsMentioningTagNamesAreNotErased() {
-        DocView doc = new DocView("Tags in text");
+        CodeDocument doc = new CodeDocument("Tags in text");
         doc.setType(FrameworkEnum.SPRING);
-        Param param = new Param();
+        RequestParameter param = new RequestParameter();
         param.setName("query");
         param.setType("String");
         param.setRequired(false);
@@ -238,7 +238,7 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
         param.setSince("param-date");
         param.setVersion("param-version");
         doc.setReqParamList(List.of(param));
-        Body field = new Body();
+        SchemaNode field = new SchemaNode();
         field.setName("content");
         field.setType("String");
         field.setRequired(false);
@@ -247,7 +247,7 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
         field.setVersion("field-version");
         doc.getRespBody().getChildList().add(field);
 
-        DocViewData data = new DocViewData(getProject(), doc);
+        DocumentTemplateModel data = new DocumentTemplateModel(getProject(), doc);
         assertTrue(data.getRequestParam(), data.getRequestParam().contains("Search literal @since text"));
         assertTrue(data.getRequestParam(), data.getRequestParam().contains("|param-date-param-version|"));
         assertTrue(data.getResponseParam(), data.getResponseParam().contains("Preserve literal @version text"));
@@ -268,18 +268,18 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
                 """);
     }
 
-    private DocView spring(PsiClass controller, String methodName) {
+    private CodeDocument spring(PsiClass controller, String methodName) {
         return new SpringDocViewServiceImpl().buildClassMethodDoc(controller,
                 controller.findMethodsByName(methodName, false)[0]);
     }
 
-    private String customMetadata(DocView doc) {
-        return VelocityUtils.render("${DocView.since}|${DocView.version}", new DocViewData(getProject(), doc));
+    private String customMetadata(CodeDocument doc) {
+        return VelocityUtils.render("${DocView.since}|${DocView.version}", new DocumentTemplateModel(getProject(), doc));
     }
 
-    private void assertDefaultTablesAndOptionalVersionSections(DocView doc, String key, String since, String version) {
+    private void assertDefaultTablesAndOptionalVersionSections(CodeDocument doc, String key, String since, String version) {
         String template = bundle(Locale.ROOT).getString(key);
-        DocViewData data = new DocViewData(getProject(), doc);
+        DocumentTemplateModel data = new DocumentTemplateModel(getProject(), doc);
         String defaults = VelocityUtils.render(template, data);
         assertTrue("Fork defaults keep parameter version columns", defaults.contains("|" + since + "-" + version + "|"));
         assertFalse("Existing fork defaults are not silently rewritten", defaults.contains("**生效时间:**"));
@@ -296,12 +296,12 @@ public final class SinceVersionContractTest extends LightJavaCodeInsightFixtureT
         return ResourceBundle.getBundle("messages.DocViewBundle", locale, getClass().getClassLoader());
     }
 
-    private static Body child(Body parent, String name) {
+    private static SchemaNode child(SchemaNode parent, String name) {
         return parent.getChildList().stream().filter(body -> name.equals(body.getName())).findFirst().orElseThrow();
     }
 
-    private static void assertFieldMetadata(Body parent, String name, String since, String version) {
-        Body field = child(parent, name);
+    private static void assertFieldMetadata(SchemaNode parent, String name, String since, String version) {
+        SchemaNode field = child(parent, name);
         assertEquals(since, field.getSince());
         assertEquals(version, field.getVersion());
     }

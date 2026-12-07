@@ -5,8 +5,8 @@ import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiMethod;
 import com.intellij.psi.PsiParameter;
 import com.intellij.psi.PsiType;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
@@ -14,6 +14,7 @@ import com.liuzhihang.doc.view.service.DocViewService;
 import com.liuzhihang.doc.view.utils.DocViewUtils;
 import com.liuzhihang.doc.view.utils.CustomPsiCommentUtils;
 import com.liuzhihang.doc.view.utils.ParamPsiUtils;
+import com.liuzhihang.doc.view.service.spring.SpringEndpoints;
 import com.liuzhihang.doc.view.utils.SpringPsiUtils;
 import com.liuzhihang.doc.view.utils.UrlRewriteUtils;
 import org.jetbrains.annotations.NotNull;
@@ -33,23 +34,23 @@ public class SpringDocViewServiceImpl implements DocViewService {
 
     @Override
     public boolean checkMethod(@NotNull PsiMethod targetMethod) {
-        return SpringPsiUtils.isSpringMethod(targetMethod);
+        return SpringEndpoints.isHandler(targetMethod);
     }
 
     @NotNull
     @Override
-    public List<DocView> buildClassDoc(@NotNull PsiClass psiClass) {
+    public List<CodeDocument> buildClassDoc(@NotNull PsiClass psiClass) {
 
-        List<DocView> docViewList = new LinkedList<>();
+        List<CodeDocument> docViewList = new LinkedList<>();
 
         for (PsiMethod method : psiClass.getMethods()) {
             ProgressManager.checkCanceled();
 
-            if (!SpringPsiUtils.isSpringMethod(method)) {
+            if (!SpringEndpoints.isHandler(method)) {
                 continue;
             }
 
-            DocView docView = buildClassMethodDoc(psiClass, method);
+            CodeDocument docView = buildClassMethodDoc(psiClass, method);
             docViewList.add(docView);
         }
 
@@ -58,10 +59,10 @@ public class SpringDocViewServiceImpl implements DocViewService {
 
     @NotNull
     @Override
-    public DocView buildClassMethodDoc(PsiClass psiClass, @NotNull PsiMethod psiMethod) {
+    public CodeDocument buildClassMethodDoc(PsiClass psiClass, @NotNull PsiMethod psiMethod) {
         ProgressManager.checkCanceled();
 
-        DocView docView = new DocView();
+        CodeDocument docView = new CodeDocument();
         docView.setPsiClass(psiClass);
         docView.setPsiMethod(psiMethod);
         docView.setDocTitle(DocViewUtils.getTitle(psiClass));
@@ -69,35 +70,24 @@ public class SpringDocViewServiceImpl implements DocViewService {
         docView.setDescription(DocViewUtils.methodDescription(psiMethod));
         docView.setSince(CustomPsiCommentUtils.tagDocComment(psiMethod.getDocComment(), "since"));
         docView.setVersion(CustomPsiCommentUtils.tagDocComment(psiMethod.getDocComment(), "version"));
-        docView.setPath(UrlRewriteUtils.rewrite(psiClass.getProject(), SpringPsiUtils.path(psiClass, psiMethod)));
-        docView.setMethod(SpringPsiUtils.method(psiMethod));
+        docView.setPath(UrlRewriteUtils.rewrite(psiClass.getProject(), SpringEndpoints.path(psiClass, psiMethod)));
+        docView.setMethod(SpringEndpoints.httpMethod(psiMethod));
         docView.setDomain(Collections.emptyList());
         docView.setType(FrameworkEnum.SPRING);
 
-        // 有参数
+        PsiParameter requestBody = SpringPsiUtils.requestBodyParam(psiMethod);
+        ContentTypeEnum contentType = requestBody == null ? ContentTypeEnum.FORM : ContentTypeEnum.JSON;
+        docView.setContentType(contentType);
         if (psiMethod.hasParameters()) {
-
-            ContentTypeEnum contentType = SpringPsiUtils.contentType(psiMethod);
-            docView.setContentType(contentType);
-
-            // 请求中的 form 参数, url 后面拼接的 kv
             docView.setReqParamList(SpringPsiUtils.buildFormParam(psiMethod));
             docView.setReqFormExample(SpringPsiUtils.reqParamKV(docView.getReqParamList()));
-
-            if (contentType == ContentTypeEnum.JSON) {
-                // JSON 请求可能会有 body
-                PsiParameter requestBodyParam = SpringPsiUtils.requestBodyParam(psiMethod);
-                if (requestBodyParam != null) {
-                    docView.setReqBody(cachedBody(psiClass, requestCacheRole(psiClass, psiMethod, requestBodyParam), requestBodyParam.getType(),
-                            () -> SpringPsiUtils.buildBody(requestBodyParam)));
-                    docView.setReqBodyExample(SpringPsiUtils.reqBodyJson(requestBodyParam));
-                }
-            }
-        } else {
-            docView.setContentType(ContentTypeEnum.FORM);
         }
-
-        docView.setHeaderList(SpringPsiUtils.buildHeader(psiMethod));
+        if (requestBody != null) {
+            docView.setReqBody(cachedBody(psiClass, requestCacheRole(psiClass, psiMethod, requestBody), requestBody.getType(),
+                    () -> SpringPsiUtils.buildBody(requestBody)));
+            docView.setReqBodyExample(SpringPsiUtils.reqBodyJson(requestBody));
+        }
+        docView.setHeaderList(SpringPsiUtils.buildHeader(psiMethod, contentType));
 
         PsiType returnType = psiMethod.getReturnType();
         if (returnType != null && returnType.isValid() && !returnType.equalsToText(VOID)) {
@@ -118,15 +108,15 @@ public class SpringDocViewServiceImpl implements DocViewService {
         return "spring-request-body:" + source + ":" + method.getTextOffset() + ":" + parameter.getName();
     }
 
-    private Body cachedBody(@NotNull PsiClass psiClass, @NotNull String role, @NotNull PsiType type,
-                            @NotNull Supplier<Body> bodySupplier) {
+    private SchemaNode cachedBody(@NotNull PsiClass psiClass, @NotNull String role, @NotNull PsiType type,
+                            @NotNull Supplier<SchemaNode> bodySupplier) {
         DtoSchemaCacheService cacheService = DtoSchemaCacheService.getInstance(psiClass.getProject());
         DtoSchemaCacheService.DtoSchemaCacheKey key = cacheService.key(role, type.getCanonicalText());
-        Body cachedBody = cacheService.getBody(key);
+        SchemaNode cachedBody = cacheService.getBody(key);
         if (cachedBody != null) {
             return cachedBody;
         }
-        Body body = bodySupplier.get();
+        SchemaNode body = bodySupplier.get();
         cacheService.putBody(key, body);
         return body;
     }

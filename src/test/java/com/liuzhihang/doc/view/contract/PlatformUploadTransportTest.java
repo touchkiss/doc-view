@@ -109,6 +109,23 @@ public final class PlatformUploadTransportTest extends LightPlatformTestCase {
         assertEquals("No implicit create, retry or redirect is allowed", 5, requestCount.get());
     }
 
+    public void testProviderCanReadErrorBodyWhilePlatformRejectsSameStatus() throws Exception {
+        status = 429;
+        response = "provider error";
+        assertEquals(response, HttpUtils.getTranslation(base, 2000));
+        assertEquals(response, HttpUtils.postTranslationJson(base, Map.of(), "{}", 2000));
+        var modelResponse = HttpUtils.postResponse(base, Map.of(), "{}", 2000);
+        assertEquals(429, modelResponse.status());
+        assertEquals(response, modelResponse.body());
+        try {
+            HttpUtils.get(base);
+            fail("Platform requests must reject HTTP 429");
+        } catch (HttpUtils.HttpStatusException e) {
+            assertEquals(429, e.getStatusCode());
+            assertFalse(e.getMessage().contains(response));
+        }
+    }
+
     public void testHttpErrorsDoNotExposeResponseUrlOrPayload() throws Exception {
         status = 500;
         response = SENTINEL;

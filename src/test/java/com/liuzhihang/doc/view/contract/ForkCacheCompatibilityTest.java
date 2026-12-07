@@ -2,7 +2,7 @@ package com.liuzhihang.doc.view.contract;
 
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
-import com.liuzhihang.doc.view.dto.Body;
+import com.liuzhihang.doc.view.dto.SchemaNode;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 
 public final class ForkCacheCompatibilityTest extends LightJavaCodeInsightFixtureTestCase {
@@ -13,13 +13,13 @@ public final class ForkCacheCompatibilityTest extends LightJavaCodeInsightFixtur
         try {
             settings.setFieldNameCaseType(false);
             var key = cache.key("fork-response", "java.util.List<example.Order>");
-            Body root = new Body();
-            Body wrapper = new Body();
+            SchemaNode root = new SchemaNode();
+            SchemaNode wrapper = new SchemaNode();
             wrapper.setName("element");
             wrapper.setSyntheticContainerNode(true);
             root.getChildList().add(wrapper);
             cache.putBody(key, root);
-            Body cached = cache.getBody(key);
+            SchemaNode cached = cache.getBody(key);
             assertNotNull(cached);
             assertTrue(cached.getChildList().getFirst().isSyntheticContainerNode());
             assertNull(cached.getChildList().getFirst().getPsiElement());

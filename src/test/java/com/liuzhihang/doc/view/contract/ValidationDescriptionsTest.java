@@ -2,8 +2,8 @@ package com.liuzhihang.doc.view.contract;
 
 import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import com.liuzhihang.doc.view.utils.DocViewUtils;
 import com.liuzhihang.doc.view.utils.PsiConstantUtils;
 
@@ -121,11 +121,11 @@ public final class ValidationDescriptionsTest extends LightJavaCodeInsightFixtur
         var description = DocViewUtils.fieldDescription(dto.getFields()[0]);
         assertTrue(description.render(), description.render().contains("匹配正则:a|b"));
         assertTrue(description.render(), description.render().contains("匹配正则:[c]\\|d（分组 Create.class）"));
-        var row = new DocViewParamData();
+        var row = new DocumentParameterRow();
         row.setName("expression");
         row.setRequired(false);
         row.setDescription(description);
-        String markdown = DocViewData.bodyMarkdown(List.of(row), false);
+        String markdown = DocumentTemplateModel.bodyMarkdown(List.of(row), false);
         assertTrue(markdown, markdown.contains("匹配正则:a&#124;b"));
         assertTrue(markdown, markdown.contains("匹配正则:[c]&#92;&#124;d"));
     }

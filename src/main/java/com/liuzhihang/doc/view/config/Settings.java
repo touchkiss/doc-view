@@ -66,6 +66,7 @@ public class Settings implements PersistentStateComponent<Settings> {
      * 是否显示边栏标记
      */
     private Boolean lineMarker = true;
+    private boolean generatedRequestJson5 = true;
     private Boolean includeNormalInterface = false;
 
     /**

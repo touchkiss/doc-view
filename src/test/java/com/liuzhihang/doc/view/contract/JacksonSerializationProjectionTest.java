@@ -7,11 +7,11 @@ import com.intellij.psi.PsiType;
 import com.intellij.psi.util.PsiTypesUtil;
 import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
-import com.liuzhihang.doc.view.httpclient.core.JsonBodyNormalizer;
+import com.liuzhihang.doc.view.integration.intellij.httpclient.core.JsonBodyNormalizer;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.service.impl.SpringDocViewServiceImpl;
 import com.liuzhihang.doc.view.testsupport.AnnotationStubs;
@@ -95,11 +95,11 @@ public final class JacksonSerializationProjectionTest extends LightJavaCodeInsig
                 }
                 """);
         PsiType type = PsiTypesUtil.getClassType(response);
-        Body body = ParamPsiUtils.buildRespBody(type);
-        Body data = child(body, "data");
+        SchemaNode body = ParamPsiUtils.buildRespBody(type);
+        SchemaNode data = child(body, "data");
         assertEquals(Set.of("list", "pagination"), names(data));
         assertEquals(Set.of("id"), names(child(child(data, "list"), "element")));
-        Body pagination = child(data, "pagination");
+        SchemaNode pagination = child(data, "pagination");
         assertTrue(pagination.getDesc().contains("Pagination metadata"));
         assertEquals(Set.of("pageNum", "pageSize", "total", "total_pages", "optional"), names(pagination));
         assertEquals(Set.of("list", "pagination"), names(PojoUtils.buildBody(page)));
@@ -112,10 +112,10 @@ public final class JacksonSerializationProjectionTest extends LightJavaCodeInsig
                 pageJson.getAsJsonObject("pagination").keySet());
         assertEquals(0, pageJson.getAsJsonObject("pagination").get("total_pages").getAsInt());
 
-        DocView doc = new DocView();
+        CodeDocument doc = new CodeDocument();
         doc.setType(FrameworkEnum.NONE_POJO);
         doc.setRespBody(DtoSchemaCacheService.copyBody(body, null, false));
-        DocViewData output = new DocViewData(getProject(), doc);
+        DocumentTemplateModel output = new DocumentTemplateModel(getProject(), doc);
         assertTrue(output.getResponseParam().contains("total_pages"));
         assertFalse(output.getResponseParam().contains("has_more"));
         JsonObject json5Page = JsonParser.parseString(JsonBodyNormalizer.normalize(output.getResponseJson5()))
@@ -182,15 +182,15 @@ public final class JacksonSerializationProjectionTest extends LightJavaCodeInsig
                 """);
         Set<String> expected = Set.of("page_num", "page_size");
         SpringDocViewServiceImpl service = new SpringDocViewServiceImpl();
-        DocView nested = service.buildClassMethodDoc(controller, controller.findMethodsByName("list", false)[0]);
+        CodeDocument nested = service.buildClassMethodDoc(controller, controller.findMethodsByName("list", false)[0]);
         assertEquals(expected, names(child(nested.getReqBody(), "pagination")));
         JsonObject json = JsonParser.parseString(nested.getReqBodyExample()).getAsJsonObject();
         assertEquals(expected, json.getAsJsonObject("pagination").keySet());
-        String json5 = new DocViewData(getProject(), nested).getRequestJson5();
+        String json5 = new DocumentTemplateModel(getProject(), nested).getRequestJson5();
         assertEquals(expected, JsonParser.parseString(JsonBodyNormalizer.normalize(json5))
                 .getAsJsonObject().getAsJsonObject("pagination").keySet());
 
-        DocView topLevel = service.buildClassMethodDoc(controller, controller.findMethodsByName("page", false)[0]);
+        CodeDocument topLevel = service.buildClassMethodDoc(controller, controller.findMethodsByName("page", false)[0]);
         assertEquals(expected, names(topLevel.getReqBody()));
         assertEquals(expected, JsonParser.parseString(topLevel.getReqBodyExample()).getAsJsonObject().keySet());
         assertEquals(expected, names(PojoUtils.buildBody(page)));
@@ -198,11 +198,11 @@ public final class JacksonSerializationProjectionTest extends LightJavaCodeInsig
                 names(PojoUtils.buildBody(base)));
     }
 
-    private static Set<String> names(Body body) {
-        return body.getChildList().stream().map(Body::getName).collect(Collectors.toSet());
+    private static Set<String> names(SchemaNode body) {
+        return body.getChildList().stream().map(SchemaNode::getName).collect(Collectors.toSet());
     }
 
-    private static Body child(Body parent, String name) {
+    private static SchemaNode child(SchemaNode parent, String name) {
         return parent.getChildList().stream().filter(body -> name.equals(body.getName())).findFirst().orElseThrow();
     }
 }

@@ -16,9 +16,9 @@ import com.intellij.psi.PsiParserFacade;
 import com.intellij.psi.PsiRecordComponent;
 import com.intellij.psi.SmartPointerManager;
 import com.intellij.psi.SmartPsiElementPointer;
-import com.liuzhihang.doc.view.dto.Body;
+import com.liuzhihang.doc.view.dto.SchemaNode;
 import com.liuzhihang.doc.view.dto.DocDescription;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
 import com.liuzhihang.doc.view.utils.CustomPsiCommentUtils;
 
@@ -48,7 +48,7 @@ public final class SourceDescriptionService {
 
     public record Edit(Draft draft, String description) {}
 
-    public static List<Target> targets(DocView doc) {
+    public static List<Target> targets(CodeDocument doc) {
         if (doc == null) {
             return List.of();
         }
@@ -63,7 +63,7 @@ public final class SourceDescriptionService {
         }
         if (doc.getType() == FrameworkEnum.DUBBO && doc.getPsiMethod() != null && doc.getReqBody() != null
                 && doc.getReqBody().getChildList() != null) {
-            for (Body argument : doc.getReqBody().getChildList()) {
+            for (SchemaNode argument : doc.getReqBody().getChildList()) {
                 for (PsiParameter parameter : doc.getPsiMethod().getParameterList().getParameters()) {
                     if (parameter.getName().equals(argument.getName())) {
                         add(result, "请求参数 · " + parameter.getName(), argument.getDescription(), parameter);
@@ -77,7 +77,7 @@ public final class SourceDescriptionService {
         return List.copyOf(result);
     }
 
-    private static void addBody(List<Target> result, String label, Body body, Set<Body> visited, boolean root) {
+    private static void addBody(List<Target> result, String label, SchemaNode body, Set<SchemaNode> visited, boolean root) {
         if (body == null || !visited.add(body)) {
             return;
         }

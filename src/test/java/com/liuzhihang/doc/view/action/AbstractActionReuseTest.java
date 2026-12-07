@@ -104,16 +104,17 @@ public final class AbstractActionReuseTest extends LightJavaCodeInsightFixtureTe
         assertEquals("Primary", ((PsiClass) ActionSelection.from(event).declaration()).getName());
     }
 
-    public void testOneRootGroupContainsAllDocumentCommandsInBothPopupMenus() {
+    public void testDocumentCommandsAppearInlineAtTheTopOfBothPopupMenus() {
         var manager = ActionManager.getInstance();
         var root = (ActionGroup) manager.getAction("liuzhihang.doc");
-        assertTrue(root.isPopup());
-        assertEquals(List.of("liuzhihang.doc.view", "liuzhihang.doc.editor", "liuzhihang.doc.copy.rest",
-                        "liuzhihang.doc.export", "liuzhihang.doc.upload", "liuzhihang.doc.sourceComments"),
+        assertFalse(root.isPopup());
+        assertEquals(List.of("liuzhihang.doc.view", "liuzhihang.doc.copy.rest",
+                        "liuzhihang.doc.sourceComments", "liuzhihang.doc.export"),
                 Arrays.stream(root.getChildren(null)).map(manager::getId).toList());
         for (String menu : List.of("EditorPopupMenu", "ProjectViewPopupMenu")) {
             var group = (ActionGroup) manager.getAction(menu);
             var children = Arrays.stream(group.getChildren(null)).map(manager::getId).toList();
+            assertEquals("liuzhihang.doc", children.getFirst());
             assertEquals(1L, children.stream().filter("liuzhihang.doc"::equals).count());
             assertFalse(children.contains("liuzhihang.doc.sourceComments"));
         }
@@ -122,7 +123,7 @@ public final class AbstractActionReuseTest extends LightJavaCodeInsightFixtureTe
     public void testPopupGroupsHideWhenTheirLastCommandIsUnavailable() {
         var manager = ActionManager.getInstance();
         var command = manager.getAction("liuzhihang.doc.view");
-        for (String id : List.of("liuzhihang.doc", "liuzhihang.doc.sourceComments", "liuzhihang.doc.copy.rest",
+        for (String id : List.of("liuzhihang.doc.sourceComments", "liuzhihang.doc.copy.rest",
                 "liuzhihang.doc.upload", "liuzhihang.doc.tool.window.toolbar.action.export.menu",
                 "liuzhihang.doc.tool.window.catalog.action.upload")) {
             var group = (ActionGroup) manager.getAction(id);

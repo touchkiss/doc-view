@@ -41,9 +41,9 @@ Right-click on class/method
   → service/DocViewService.getInstance(project, psiClass)
       detects framework (priority order): Feign → Dubbo → Spring → POJO
       returns matching impl
-  → impl.buildDoc(psiClass, psiMethod?) → List<DocView>
-  → DocViewData wraps DocView
-  → VelocityUtils.convert(template, docViewData) → Markdown string
+  → impl.buildDoc(psiClass, psiMethod?) → List<CodeDocument>
+  → DocumentTemplateModel wraps CodeDocument
+  → VelocityUtils.convert(template, templateModel) → Markdown string
   → PreviewForm popup  OR  upload service → external platform API
 ```
 
@@ -59,9 +59,9 @@ Each impl's `buildDoc()` uses PSI utility classes to extract annotations, types,
 
 ### Key DTOs
 
-- **`DocView`** — the central document model: HTTP path/method, headers (`List<Header>`), request/response body trees (`Body`), URL params (`List<Param>`), framework type
-- **`Body`** — recursive tree node representing a nested parameter; `buildBodyDataList()` flattens it for Markdown table rendering
-- **`DocViewData`** — Velocity template context wrapping a `DocView`; provides all getter methods referenced in templates
+- **`CodeDocument`** — the central document model: HTTP path/method, headers (`List<RequestHeader>`), request/response body trees (`SchemaNode`), URL params (`List<RequestParameter>`), framework type
+- **`SchemaNode`** — recursive tree node representing a nested parameter; `buildBodyDataList()` flattens it for Markdown table rendering
+- **`DocumentTemplateModel`** — Velocity template context wrapping a `CodeDocument`; provides all getter methods referenced in templates
 
 ### PSI Extraction Utils
 
@@ -69,7 +69,7 @@ Each impl's `buildDoc()` uses PSI utility classes to extract annotations, types,
 |------|---------------|
 | `SpringPsiUtils` | Extract `@RequestMapping`, HTTP method, path from Spring annotations |
 | `DubboPsiUtils` | Detect `@DubboService`, extract RPC method signatures |
-| `ParamPsiUtils` | Recursively resolve `PsiType` → `Body` tree (handles generics, collections, maps) |
+| `ParamPsiUtils` | Recursively resolve `PsiType` → `SchemaNode` tree (handles generics, collections, maps) |
 | `CustomPsiCommentUtils` | Extract JavaDoc `@param`/`@return`/`@see`/`@link` tags |
 | `VelocityUtils` | Render Velocity template string → Markdown |
 
@@ -79,14 +79,14 @@ Use standard JavaDoc text/tags, Swagger/OpenAPI and Validation/Spring annotation
 
 ### Velocity Templates
 
-Templates for Spring, Dubbo, and POJO are stored in `config/TemplateSettings` (project-scoped, user-customizable). `DocViewData` exposes all fields that templates reference. When modifying what appears in generated docs, change both the `DocViewData` getters and the default templates in `TemplateSettings`.
+Templates for Spring, Dubbo, and POJO are stored in `config/TemplateSettings` (project-scoped, user-customizable). `DocumentTemplateModel` exposes all fields that templates reference. When modifying what appears in generated docs, change both the `DocumentTemplateModel` getters and the default templates in `TemplateSettings`.
 
 ### Upload Integration
 
 Three-layer separation: Action → Service → Facade:
 ```
 *UploadAction → DocViewUploadService
-  → YApiServiceImpl / ShowDocServiceImpl / YuQueServiceImpl  (maps DocView → platform DTO)
+  → YApiServiceImpl / ShowDocServiceImpl / YuQueServiceImpl  (maps CodeDocument → platform DTO)
   → YApiFacadeServiceImpl / ShowDocFacadeServiceImpl / YuQueFacadeServiceImpl  (HTTP calls)
 ```
 
@@ -94,7 +94,7 @@ Platform credentials live in project-scoped `YApiSettings`, `ShowDocSettings`, `
 
 ### Tool Window
 
-`DocViewToolWindowFactory` creates the right-side panel on IDE startup. It builds a tree: Module → Class → Method nodes, each caching their `DocView` objects. `WindowClearAction` invalidates the cache. The window independently re-runs the detection+build pipeline when refreshed.
+`DocViewToolWindowFactory` creates the right-side panel on IDE startup. It builds a tree: Module → Class → Method nodes, each caching their `CodeDocument` objects. `WindowClearAction` invalidates the cache. The window independently re-runs the detection+build pipeline when refreshed.
 
 ### Source Read-only Boundary
 
@@ -109,6 +109,8 @@ Two scopes:
 Each settings class has a paired `*Configurable` (UI) and `*Form` (Swing form) class.
 
 
-### Native HTTP Client JSON5
+### IntelliJ plugin integrations
 
-`com.liuzhihang.doc.view.httpclient` contains the merged HTTP JSON5 support. `META-INF/doc-view-http-client.xml` is loaded through an optional `com.jetbrains.restClient` dependency. Preserve Doc View's main plugin ID. JSON5 conversion is shared by native Run/Run All and the native toolbar cURL action; it never rewrites HTTP source documents. The feature is validated on IDEA 2026.3 only. See `docs/user-guide/http-json5.md` for limits and tests.
+`integration.intellij.httpclient` extends the native HTTP Client. Its `core` package handles JSON5 conversion, and `spring` integrates the Spring Web controller gutter. `integration.intellij.mcp` exposes Doc View operations through the IDE's MCP Server. Each adapter is registered by its optional descriptor in `META-INF`.
+
+`META-INF/doc-view-http-client.xml` is loaded through an optional `com.jetbrains.restClient` dependency. Preserve Doc View's main plugin ID. JSON5 conversion is shared by native Run/Run All and the native toolbar cURL action; it never rewrites HTTP source documents. The feature is validated on IDEA 2026.3 only. See `docs/user-guide/http-json5.md` for limits and tests.

@@ -13,9 +13,9 @@ import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.config.TemplateSettings;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import com.liuzhihang.doc.view.service.DocViewService;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.testsupport.AnnotationStubs;
@@ -256,7 +256,7 @@ public final class OpenApi3SchemaRequiredModeTest extends LightJavaCodeInsightFi
                     """);
 
             PsiMethod method = controller.findMethodsByName("postSchema", false)[0];
-            DocView docView = DocViewService.getInstance(getProject(), controller).buildClassMethodDoc(controller, method);
+            CodeDocument docView = DocViewService.getInstance(getProject(), controller).buildClassMethodDoc(controller, method);
 
             assertEquals(2, docView.getReqBody().getChildList().size());
             assertEquals("displayName", docView.getReqBody().getChildList().get(0).getName());
@@ -276,7 +276,7 @@ public final class OpenApi3SchemaRequiredModeTest extends LightJavaCodeInsightFi
             assertFalse(docView.getRespBody().getChildList().get(1).getRequired());
             assertEquals("可选内容", docView.getRespBody().getChildList().get(1).getDesc());
 
-            String markdown = DocViewData.markdownText(getProject(), docView);
+            String markdown = DocumentTemplateModel.markdownText(getProject(), docView);
             Path goldenPath = Path.of(getTestDataPath(), "contracts/markdown/schema-required-mode.md");
             String expected = StringUtil.convertLineSeparators(Files.readString(goldenPath, StandardCharsets.UTF_8)) + "\n";
             assertEquals(expected.replaceAll("(?m)[ \t]+$", ""), markdown.replaceAll("(?m)[ \t]+$", ""));
@@ -346,7 +346,7 @@ public final class OpenApi3SchemaRequiredModeTest extends LightJavaCodeInsightFi
         PsiField required = field(dto, "required");
         String escapedDescription = "引号 \"、反斜杠 \\ 和换行\n下一行";
 
-        Map<PsiElement, DocViewParamData> changes = new LinkedHashMap<>();
+        Map<PsiElement, DocumentParameterRow> changes = new LinkedHashMap<>();
         changes.put(optional, fieldEdit(optional, false, "可选说明"));
         changes.put(required, fieldEdit(required, true, escapedDescription));
         assertSourceRemainsUnchanged(dto, changes);
@@ -402,7 +402,7 @@ public final class OpenApi3SchemaRequiredModeTest extends LightJavaCodeInsightFi
         assertEquals(literalDescription, DocViewUtils.fieldDesc(literal));
         assertEquals(constantDescription, DocViewUtils.fieldDesc(constant));
 
-        Map<PsiElement, DocViewParamData> changes = new LinkedHashMap<>();
+        Map<PsiElement, DocumentParameterRow> changes = new LinkedHashMap<>();
         changes.put(literal, fieldEdit(literal, true, DocViewUtils.fieldDesc(literal)));
         changes.put(constant, fieldEdit(constant, false, DocViewUtils.fieldDesc(constant)));
         assertSourceRemainsUnchanged(dto, changes);
@@ -455,7 +455,7 @@ public final class OpenApi3SchemaRequiredModeTest extends LightJavaCodeInsightFi
         assertEquals("   ", DocViewUtils.fieldDesc(whitespace));
         assertEquals("Fallback from Swagger 2", DocViewUtils.fieldDesc(fallback));
 
-        Map<PsiElement, DocViewParamData> changes = new LinkedHashMap<>();
+        Map<PsiElement, DocumentParameterRow> changes = new LinkedHashMap<>();
         changes.put(empty, fieldEdit(empty, true, DocViewUtils.fieldDesc(empty)));
         changes.put(whitespace, fieldEdit(whitespace, false, DocViewUtils.fieldDesc(whitespace)));
         assertSourceRemainsUnchanged(dto, changes);
@@ -497,7 +497,7 @@ public final class OpenApi3SchemaRequiredModeTest extends LightJavaCodeInsightFi
         String originalFallback = DocViewUtils.fieldDesc(whitespace);
         assertFalse(originalFallback.isEmpty());
 
-        Map<PsiElement, DocViewParamData> changes = new LinkedHashMap<>();
+        Map<PsiElement, DocumentParameterRow> changes = new LinkedHashMap<>();
         changes.put(cleared, fieldEdit(cleared, true, ""));
         changes.put(whitespace, fieldEdit(whitespace, false, "   "));
         assertSourceRemainsUnchanged(dto, changes);
@@ -543,7 +543,7 @@ public final class OpenApi3SchemaRequiredModeTest extends LightJavaCodeInsightFi
         String originalOrdinaryDescription = DocViewUtils.fieldDesc(ordinary);
         assertFalse("The original standard Javadoc remains readable", originalOrdinaryDescription.isEmpty());
         String originalUnsupportedText = unsupported.getText();
-        Map<PsiElement, DocViewParamData> changes = new LinkedHashMap<>();
+        Map<PsiElement, DocumentParameterRow> changes = new LinkedHashMap<>();
         changes.put(ordinary, fieldEdit(ordinary, true, "Draft ordinary description"));
         changes.put(unsupported, fieldEdit(unsupported, false, "Draft Schema description"));
 
@@ -582,7 +582,7 @@ public final class OpenApi3SchemaRequiredModeTest extends LightJavaCodeInsightFi
         assertTrue("Legacy Schema metadata remains readable without write-back", DocViewUtils.isRequired(value));
     }
 
-    private void assertSourceRemainsUnchanged(PsiClass dto, Map<PsiElement, DocViewParamData> draftChanges) {
+    private void assertSourceRemainsUnchanged(PsiClass dto, Map<PsiElement, DocumentParameterRow> draftChanges) {
         String originalSource = dto.getContainingFile().getText();
         DocViewUtils.writeComment(getProject(), draftChanges);
         assertEquals("Document drafts must not modify any JavaDoc, annotation or source text",
@@ -613,8 +613,8 @@ public final class OpenApi3SchemaRequiredModeTest extends LightJavaCodeInsightFi
         return result;
     }
 
-    private DocViewParamData fieldEdit(PsiField field, boolean required, String description) {
-        DocViewParamData data = new DocViewParamData();
+    private DocumentParameterRow fieldEdit(PsiField field, boolean required, String description) {
+        DocumentParameterRow data = new DocumentParameterRow();
         data.setPsiElement(field);
         data.setRequired(required);
         data.setDesc(description);

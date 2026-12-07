@@ -6,12 +6,13 @@ import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.openapi.project.Project;
 import com.liuzhihang.doc.view.DocViewBundle;
 import com.liuzhihang.doc.view.config.YApiSettings;
+import com.liuzhihang.doc.view.config.YApiProfiles;
 import com.liuzhihang.doc.view.ui.settings.YApiSettingsConfigurable;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.integration.YApiFacadeService;
 import com.liuzhihang.doc.view.integration.impl.YApiFacadeServiceImpl;
 import com.liuzhihang.doc.view.integration.YApiUploadOrchestrator;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.service.DocViewUploadService;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
@@ -24,7 +25,7 @@ public final class YApiServiceImpl implements DocViewUploadService {
 
     @Override
     public boolean checkSettings(@NotNull Project project) {
-        YApiSettings settings = YApiSettings.getInstance(project);
+        YApiSettings settings = YApiProfiles.effective(project);
         if (StringUtils.isBlank(settings.getUrl()) || settings.getProjectId() == null
                 || StringUtils.isBlank(settings.getToken())) {
             UploadInteraction.showSettings(project, YApiSettingsConfigurable.class, "notify.yapi.info.settings");
@@ -34,21 +35,21 @@ public final class YApiServiceImpl implements DocViewUploadService {
     }
 
     @Override
-    public void doUpload(@NotNull Project project, @NotNull DocView docView) {
+    public void doUpload(@NotNull Project project, @NotNull CodeDocument docView) {
         try {
             UploadInteraction.checkCanceled(project);
             YApiFacadeService facade = ApplicationManager.getApplication().getService(YApiFacadeServiceImpl.class);
             var result = new YApiUploadOrchestrator(facade, saveFactory).upload(project, List.of(docView)).get(0);
             UploadInteraction.checkCanceled(project);
             if ("failed".equals(result.getStatus())) {
-                DocViewNotification.notifyError(project, DocViewBundle.message("notify.integration.upload.error"));
+                NotificationUtil.notifyError(project, DocViewBundle.message("notify.integration.upload.error"));
             } else {
-                DocViewNotification.uploadSuccess(project, "YApi", result.getYapiUrl(), result.getMessage());
+                NotificationUtil.uploadSuccess(project, "YApi", result.getYapiUrl(), result.getMessage());
             }
         } catch (ProcessCanceledException canceled) {
             throw canceled;
         } catch (Exception _) {
-            DocViewNotification.notifyError(project, DocViewBundle.message("notify.integration.upload.error"));
+            NotificationUtil.notifyError(project, DocViewBundle.message("notify.integration.upload.error"));
         }
     }
 }

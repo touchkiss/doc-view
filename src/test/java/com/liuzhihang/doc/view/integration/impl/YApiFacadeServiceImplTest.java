@@ -1,6 +1,6 @@
 package com.liuzhihang.doc.view.integration.impl;
 
-import com.liuzhihang.doc.view.integration.YApiRemoteException;
+import com.liuzhihang.doc.view.exception.YApiRemoteException;
 import com.liuzhihang.doc.view.integration.dto.YApiCat;
 import org.junit.Test;
 

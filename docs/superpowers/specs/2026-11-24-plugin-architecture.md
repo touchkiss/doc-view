@@ -39,11 +39,14 @@
 
 ## 实现导航
 
+通用设置、Swing 表单、文档解析与渲染以 Java 为主。Kotlin 源码集中在 KDoc 声明处理与 IDEA MCP 协程接入。涉及 JavaDoc、KDoc 两套配置时，共用编辑逻辑，分别读取对应语言的持久化字段。
+
 | 修改场景 | 从哪里开始 |
 | --- | --- |
 | 增加右键命令或调整可见性 | 在 `plugin.xml` 注册，沿 `ActionSelection → AbstractAction → DocumentTarget` 获取操作对象。文件级批量命令使用原始选择，类级命令解析声明。 |
-| 修改生成结果 | `DocViewServiceResolver` 决定解析器，`ParamPsiUtils` 构建字段树，`DtoPropertyTypes` 处理泛型与元素类型，`PsiJsonExamples` 生成类型示例。 |
+| 修改生成结果 | `DocViewServiceResolver` 决定解析器，`SpringEndpoints` 识别控制器和路由，`ParamPsiUtils` 构建字段树，`DtoSchemaChild` 展开嵌套对象、集合和 Map，`DtoPropertyTypes` 处理泛型与元素类型，`PsiJsonExamples` 生成类型示例。 |
 | 调整导出与预览格式 | `DocumentMarkdownRenderer` 选择工程模板，`DocViewData` 提供模板属性，`TemplateParameterMapper`、`MarkdownTables`、`Json5ExampleRenderer` 负责各自的输出。 |
-| 修改预览或 Doc Editor | `PreviewRequests` 管理并发读取、取消和发布，`MarkdownPreviewPane` 管理原生预览和降级，`DocEditorFields` 管理字段映射和编辑草稿。 |
+| 修改注释模板设置 | JavaDoc 和 KDoc 的六个配置入口共用 `TemplateSettingsConfigurable` 与 `TemplateSettingsView`，按声明类型在 `TemplateTarget` 定义可用变量。 |
+| 修改预览或 Doc Editor | `PreviewToolbars` 注册预览操作，`PreviewRequests` 管理并发读取、取消和发布，`MarkdownPreviewPane` 管理原生预览和降级，`DocEditorFields` 管理字段映射和编辑草稿。 |
 | 修改源码注释 | `SourceDescriptionService` 定位目标并校验写回时的版本，`SourceDescriptionGenerator` 准备候选说明，`JavaDescriptionText` 负责 Javadoc 正文、参数标签和内联引用的重写。 |
-| 修改平台集成 | `DocViewUploadService` 调度 IDE 上传，`UploadPlatformPopup` 统一平台选择。`integration/YApiUploadOrchestrator` 供 IDE 和 MCP 复用，`McpServerService` 管理启停，`SdkMcpTransport` 处理 HTTP 与 JSON-RPC。 |
+| 修改平台集成 | `DocViewUploadService` 调度 IDE 上传，`UploadPlatformPopup` 统一平台选择。`integration/YApiUploadOrchestrator` 供 IDE 和 MCP 复用，`YApiToolset` 向 IDEA 内置 MCP 服务注册上传、详情与查找工具。 |

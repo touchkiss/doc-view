@@ -7,13 +7,13 @@ import com.intellij.openapi.project.Project;
 import com.liuzhihang.doc.view.DocViewBundle;
 import com.liuzhihang.doc.view.config.ShowDocSettings;
 import com.liuzhihang.doc.view.ui.settings.ShowDocSettingsConfigurable;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.render.DocumentMarkdownRenderer;
 import com.liuzhihang.doc.view.integration.ShowDocFacadeService;
 import com.liuzhihang.doc.view.integration.dto.ShowDocUpdateRequest;
 import com.liuzhihang.doc.view.integration.dto.ShowDocUpdateResponse;
 import com.liuzhihang.doc.view.integration.impl.ShowDocFacadeServiceImpl;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.service.DocViewUploadService;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
@@ -39,7 +39,7 @@ public final class ShowDocServiceImpl implements DocViewUploadService {
     }
 
     @Override
-    public void doUpload(@NotNull Project project, @NotNull DocView docView) {
+    public void doUpload(@NotNull Project project, @NotNull CodeDocument docView) {
 
         try {
             UploadInteraction.checkCanceled(project);
@@ -60,11 +60,11 @@ public final class ShowDocServiceImpl implements DocViewUploadService {
             String showDocInterfaceUrl = settings.getUrl() + "/" + data.getItemId() + "/" + data.getPageId();
 
             UploadInteraction.checkCanceled(project);
-            DocViewNotification.uploadSuccess(project, DocViewBundle.message("platform.name.showdoc"), showDocInterfaceUrl);
+            NotificationUtil.uploadSuccess(project, DocViewBundle.message("platform.name.showdoc"), showDocInterfaceUrl);
         } catch (ProcessCanceledException exception) {
             throw exception;
         } catch (Exception _) {
-            DocViewNotification.notifyError(project, DocViewBundle.message("notify.showdoc.upload.error"));
+            NotificationUtil.notifyError(project, DocViewBundle.message("notify.showdoc.upload.error"));
         }
     }
 }

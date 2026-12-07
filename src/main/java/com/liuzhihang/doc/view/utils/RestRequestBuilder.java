@@ -3,6 +3,7 @@ package com.liuzhihang.doc.view.utils;
 import com.google.gson.*;
 import com.liuzhihang.doc.view.dto.*;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
+import com.liuzhihang.doc.view.render.Json5ExampleRenderer;
 import org.apache.commons.lang3.StringUtils;
 import java.util.*;
 
@@ -11,29 +12,17 @@ public final class RestRequestBuilder {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private RestRequestBuilder() {}
 
-    public static String build(DocView doc, boolean json5) {
+    public static String build(CodeDocument doc, boolean json5) {
         if (doc == null || StringUtils.isBlank(doc.getMethod()) || StringUtils.isBlank(doc.getPath())) {
             return "";
         }
         String method = doc.getMethod().toUpperCase(Locale.ROOT);
         boolean bodyMethod = Set.of("POST", "PUT", "PATCH").contains(method);
         boolean json = doc.getContentType() == ContentTypeEnum.JSON;
-        String path = doc.getPath();
-        List<String> params = new ArrayList<>();
-        if (doc.getReqParamList() != null) {
-            for (Param p : doc.getReqParamList()) {
-            if (p == null || StringUtils.isBlank(p.getName())) {
-                continue;
-            }
-            String value = StringUtils.defaultString(p.getExample());
-            String placeholder = "{" + p.getName() + "}";
-            if (path.contains(placeholder)) {
-                path = path.replace(placeholder, value);
-            } else {
-                params.add(p.getName() + "=" + value);
-            }
-        }
-        }
+        var example = RequestExamplePath.resolve(doc);
+        String path = example.path();
+        List<String> params = example.remaining().stream()
+                .map(p -> p.getName() + "=" + StringUtils.defaultString(p.getExample())).toList();
         StringBuilder out = new StringBuilder("### ").append(StringUtils.defaultString(doc.getName()).replace('\n', ' ').replace('\r', ' ')).append('\n')
                 .append(method).append(" {{host}}").append(path);
         if ((!bodyMethod || json) && !params.isEmpty()) {
@@ -42,7 +31,7 @@ public final class RestRequestBuilder {
         out.append('\n');
         boolean contentType = false;
         if (doc.getHeaderList() != null) {
-            for (Header h : doc.getHeaderList()) {
+            for (RequestHeader h : doc.getHeaderList()) {
             if (h == null || StringUtils.isBlank(h.getName())) {
                 continue;
             }
@@ -74,18 +63,18 @@ public final class RestRequestBuilder {
         return out.toString();
     }
 
-    public static String commentedJson(String json, Body schema) {
+    public static String commentedJson(String json, SchemaNode schema) {
         return render(JsonParser.parseString(json), schema, 0);
     }
 
-    private static String render(JsonElement element, Body schema, int level) {
+    private static String render(JsonElement element, SchemaNode schema, int level) {
         if (element.isJsonArray()) {
             JsonArray array = element.getAsJsonArray();
             if (array.isEmpty()) {
                 return "[]";
             }
             List<String> items = new ArrayList<>();
-            Body child = schema;
+            SchemaNode child = schema;
             if (schema != null && schema.getChildList().size() == 1 && schema.getChildList().getFirst().isSyntheticContainerNode()) {
                 child = schema.getChildList().getFirst();
             }
@@ -103,19 +92,18 @@ public final class RestRequestBuilder {
         }
         List<String> entries = new ArrayList<>();
         for (var entry : object.entrySet()) {
-            Body field = null;
+            SchemaNode field = null;
             if (schema != null && schema.getChildList() != null) {
-                for (Body candidate : schema.getChildList()) {
+                for (SchemaNode candidate : schema.getChildList()) {
                 if (candidate != null && entry.getKey().equals(candidate.getName())) { field = candidate; break; }
             }
             }
             StringBuilder line = new StringBuilder();
-            if (field != null && StringUtils.isNotBlank(field.getDesc())) {
-                for (String comment : field.getDesc().split("\\R")) {
-                    line.append(indent(level + 1)).append("// ").append(comment).append('\n');
-                }
+            String fieldIndent = indent(level + 1);
+            if (field != null) {
+                Json5ExampleRenderer.appendFieldComment(line, fieldIndent, field.getDesc());
             }
-            line.append(indent(level + 1)).append(GSON.toJson(entry.getKey())).append(": ").append(render(entry.getValue(), field, level + 1));
+            line.append(fieldIndent).append(GSON.toJson(entry.getKey())).append(": ").append(render(entry.getValue(), field, level + 1));
             entries.add(line.toString());
         }
         return "{\n" + String.join(",\n", entries) + "\n" + indent(level) + "}";

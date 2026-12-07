@@ -1,6 +1,6 @@
 package com.liuzhihang.doc.view.contract;
 
-import com.liuzhihang.doc.view.dto.DocViewData;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
 import com.liuzhihang.doc.view.render.Json5ExampleRenderer;
 import com.liuzhihang.doc.view.render.MarkdownTables;
 import com.liuzhihang.doc.view.service.impl.YApiServiceImpl;
@@ -15,7 +15,7 @@ import java.util.List;
 public final class CollectionDependencyContractTest extends TestCase {
 
     public void testRenderingAndYApiDoNotLinkCommonsCollections() throws Exception {
-        for (Class<?> type : List.of(DocViewData.class, MarkdownTables.class, Json5ExampleRenderer.class,
+        for (Class<?> type : List.of(DocumentTemplateModel.class, MarkdownTables.class, Json5ExampleRenderer.class,
                 YApiServiceImpl.class, YapiSaveFactory.class)) {
             try (InputStream stream = type.getResourceAsStream(type.getSimpleName() + ".class")) {
                 assertNotNull(stream);
@@ -28,8 +28,8 @@ public final class CollectionDependencyContractTest extends TestCase {
 
     public void testNullAndEmptyMarkdownParametersRemainEmpty() {
         for (boolean separate : List.of(false, true)) {
-            assertEquals("", DocViewData.bodyMarkdown(null, separate));
-            assertEquals("", DocViewData.bodyMarkdown(List.of(), separate));
+            assertEquals("", DocumentTemplateModel.bodyMarkdown(null, separate));
+            assertEquals("", DocumentTemplateModel.bodyMarkdown(List.of(), separate));
         }
         assertEquals("", MarkdownTables.paramMarkdown(null));
         assertEquals("", MarkdownTables.paramMarkdown(List.of()));

@@ -9,7 +9,7 @@ import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.service.export.ProjectDocumentConflictException;
 import com.liuzhihang.doc.view.service.export.ProjectDocumentExportResult;
 import com.liuzhihang.doc.view.service.export.ProjectDocumentExportGuard;
@@ -41,7 +41,7 @@ public final class ProjectDocumentExportAction extends AnAction {
             return;
         }
         if (DumbService.getInstance(project).isDumb()) {
-            DocViewNotification.notifyWarn(project, DocViewBundle.message("project.export.index.not.ready"));
+            NotificationUtil.notifyWarn(project, DocViewBundle.message("project.export.index.not.ready"));
             return;
         }
 
@@ -54,7 +54,7 @@ public final class ProjectDocumentExportAction extends AnAction {
     private static void exportSnapshot(Project project, ProjectDocumentSnapshot snapshot) {
         String basePath = project.getBasePath();
         if (basePath == null || basePath.isBlank()) {
-            DocViewNotification.notifyError(project, DocViewBundle.message("project.export.failed"));
+            NotificationUtil.notifyError(project, DocViewBundle.message("project.export.failed"));
             return;
         }
         ProjectDocumentExportGuard guard = ProjectDocumentExportGuard.getInstance(project);
@@ -64,7 +64,7 @@ public final class ProjectDocumentExportAction extends AnAction {
             }
             if (!guard.tryStart()) {
                 DocViewBackgroundTasks.invokeLater(project,
-                        () -> DocViewNotification.notifyWarn(project,
+                        () -> NotificationUtil.notifyWarn(project,
                                 DocViewBundle.message("project.export.already.running")));
                 return;
             }
@@ -92,7 +92,7 @@ public final class ProjectDocumentExportAction extends AnAction {
                 }
                 String finalMessage = message;
                 DocViewBackgroundTasks.invokeLater(project,
-                        () -> DocViewNotification.notifyInfo(project, finalMessage));
+                        () -> NotificationUtil.notifyInfo(project, finalMessage));
             } finally {
                 guard.finish();
             }
@@ -109,10 +109,10 @@ public final class ProjectDocumentExportAction extends AnAction {
 
     private static void reportFailure(Project project, Throwable throwable) {
         if (throwable instanceof ProjectDocumentIndexNotReadyException) {
-            DocViewNotification.notifyWarn(project, DocViewBundle.message("project.export.index.not.ready"));
+            NotificationUtil.notifyWarn(project, DocViewBundle.message("project.export.index.not.ready"));
         } else if (throwable instanceof ProjectDocumentConflictException conflict) {
             String conflicts = conflict.conflicts().stream().collect(Collectors.joining(", "));
-            DocViewNotification.notifyWarn(project,
+            NotificationUtil.notifyWarn(project,
                     DocViewBundle.message("project.export.conflict", conflicts));
         } else if (throwable instanceof ProjectDocumentPublishException publish) {
             String published = publish.publishedPaths().isEmpty()
@@ -124,13 +124,13 @@ public final class ProjectDocumentExportAction extends AnAction {
             String leftovers = publish.temporaryPaths().isEmpty()
                     ? DocViewBundle.message("project.export.none")
                     : String.join(", ", publish.temporaryPaths());
-            DocViewNotification.notifyError(project,
+            NotificationUtil.notifyError(project,
                     DocViewBundle.message("project.export.partial.failed", published, failed, leftovers));
         } else if (throwable instanceof ProjectDocumentTemporaryCleanupException cleanup) {
-            DocViewNotification.notifyError(project,
+            NotificationUtil.notifyError(project,
                     DocViewBundle.message("project.export.cleanup.failed", String.join(", ", cleanup.temporaryPaths())));
         } else {
-            DocViewNotification.notifyError(project, DocViewBundle.message("project.export.failed"));
+            NotificationUtil.notifyError(project, DocViewBundle.message("project.export.failed"));
         }
     }
 }

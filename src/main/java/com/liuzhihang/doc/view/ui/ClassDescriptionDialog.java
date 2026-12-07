@@ -11,7 +11,7 @@ import com.intellij.ui.components.JBScrollPane;
 import com.intellij.ui.table.JBTable;
 import com.intellij.util.ui.JBUI;
 import com.liuzhihang.doc.view.service.SourceDescriptionService;
-import com.liuzhihang.doc.view.service.gpt.ModelRequestException;
+import com.liuzhihang.doc.view.exception.ModelRequestException;
 
 import javax.swing.JButton;
 import javax.swing.JComponent;

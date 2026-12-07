@@ -5,8 +5,8 @@ import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiMethod;
 import com.intellij.psi.PsiSubstitutor;
 import com.intellij.psi.PsiType;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
@@ -50,9 +50,9 @@ public class DubboDocViewServiceImpl implements DocViewService {
      * @return 类的所有接口文档
      */
     @Override
-    public List<DocView> buildClassDoc(@NotNull PsiClass psiClass) {
+    public List<CodeDocument> buildClassDoc(@NotNull PsiClass psiClass) {
 
-        List<DocView> docViewList = new LinkedList<>();
+        List<CodeDocument> docViewList = new LinkedList<>();
 
         for (PsiMethod method : psiClass.getMethods()) {
             ProgressManager.checkCanceled();
@@ -60,7 +60,7 @@ public class DubboDocViewServiceImpl implements DocViewService {
                 continue;
             }
 
-            DocView docView = buildClassMethodDoc(psiClass, method);
+            CodeDocument docView = buildClassMethodDoc(psiClass, method);
             docViewList.add(docView);
         }
 
@@ -77,9 +77,9 @@ public class DubboDocViewServiceImpl implements DocViewService {
      */
     @NotNull
     @Override
-    public DocView buildClassMethodDoc(@NotNull PsiClass psiClass, @NotNull PsiMethod psiMethod) {
+    public CodeDocument buildClassMethodDoc(@NotNull PsiClass psiClass, @NotNull PsiMethod psiMethod) {
         ProgressManager.checkCanceled();
-        DocView docView = new DocView();
+        CodeDocument docView = new CodeDocument();
         docView.setPsiClass(psiClass);
         docView.setPsiMethod(psiMethod);
         docView.setDocTitle(DocViewUtils.getTitle(psiClass));
@@ -110,15 +110,15 @@ public class DubboDocViewServiceImpl implements DocViewService {
 
     }
 
-    private Body cachedBody(@NotNull PsiClass psiClass, @NotNull String role, @NotNull String typeIdentity,
-                            @NotNull Supplier<Body> bodySupplier) {
+    private SchemaNode cachedBody(@NotNull PsiClass psiClass, @NotNull String role, @NotNull String typeIdentity,
+                            @NotNull Supplier<SchemaNode> bodySupplier) {
         DtoSchemaCacheService cacheService = DtoSchemaCacheService.getInstance(psiClass.getProject());
         DtoSchemaCacheService.DtoSchemaCacheKey key = cacheService.key(role, typeIdentity);
-        Body cachedBody = cacheService.getBody(key);
+        SchemaNode cachedBody = cacheService.getBody(key);
         if (cachedBody != null) {
             return cachedBody;
         }
-        Body body = bodySupplier.get();
+        SchemaNode body = bodySupplier.get();
         cacheService.putBody(key, body);
         return body;
     }

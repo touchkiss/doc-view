@@ -12,7 +12,7 @@ import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.Maps;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.psi.PsiElement;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
+import com.liuzhihang.doc.view.utils.HttpUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -52,7 +52,7 @@ public class YoudaoAiTranslator extends AbstractTranslator {
         params.put("sign", sign);
         String json = null;
         try {
-            json = HttpUtil.get(YOUDAO_URL, params, getConfig().getTimeout());
+            json = HttpUtils.getTranslation(YOUDAO_URL, params, getConfig().getTimeout());
             YoudaoAiResponse response = JSON.parseObject(json, YoudaoAiResponse.class);
             return Objects.requireNonNull(response).getTranslation().get(0);
         } catch (Exception _) {

@@ -1,6 +1,6 @@
 package com.liuzhihang.doc.view.render;
 
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
@@ -11,7 +11,7 @@ public final class Json5ExampleRenderer {
     private Json5ExampleRenderer() {
     }
 
-    public static String render(List<DocViewParamData> responseParamDataList) {
+    public static String render(List<DocumentParameterRow> responseParamDataList) {
         if (responseParamDataList == null || responseParamDataList.isEmpty()) {
             return "";
         }
@@ -20,11 +20,12 @@ public final class Json5ExampleRenderer {
         return json.append('}').toString();
     }
 
-    private static void appendProperties(StringBuilder json, List<DocViewParamData> rows) {
-        List<DocViewParamData> properties = rows.stream().filter(row -> !row.isOmitFromExample()).toList();
+    private static void appendProperties(StringBuilder json, List<DocumentParameterRow> rows) {
+        List<DocumentParameterRow> properties = rows.stream().filter(row -> !row.isOmitFromExample()).toList();
         for (int index = 0; index < properties.size(); index++) {
-            DocViewParamData row = properties.get(index);
+            DocumentParameterRow row = properties.get(index);
             String indent = INDENT.repeat(Math.max(0, row.getTabCount()));
+            appendFieldComment(json, indent, row.getDesc());
             json.append(indent).append('"').append(row.getName()).append("\": ");
             int dimensions = Math.max(1, arrayDimensions(row.getType()));
             boolean hasChildren = row.getChildList() != null && !row.getChildList().isEmpty();
@@ -36,27 +37,21 @@ public final class Json5ExampleRenderer {
             if (index + 1 < properties.size()) {
                 json.append(',');
             }
-            if (hasChildren) {
-                json.append('\n');
-            } else {
-                appendDescription(json, row);
-            }
+            json.append('\n');
         }
     }
 
-    private static void appendObject(StringBuilder json, DocViewParamData row, String indent, int dimensions) {
+    private static void appendObject(StringBuilder json, DocumentParameterRow row, String indent, int dimensions) {
         String elementIndent = INDENT.repeat(Math.max(0, row.getTabCount() + 1));
         if (row.isCollection()) {
-            json.append("[".repeat(dimensions));
-            appendDescription(json, row);
+            json.append("[".repeat(dimensions)).append('\n');
             json.append(elementIndent).append("{\n");
         } else {
-            json.append('{');
-            appendDescription(json, row);
+            json.append("{\n");
         }
 
-        List<DocViewParamData> children = row.getChildList();
-        DocViewParamData first = children.getFirst();
+        List<DocumentParameterRow> children = row.getChildList();
+        DocumentParameterRow first = children.getFirst();
         if (children.size() == 1 && first.isSyntheticContainerNode() && "element".equals(first.getName())) {
             children = first.getChildList();
         }
@@ -69,7 +64,7 @@ public final class Json5ExampleRenderer {
         }
     }
 
-    private static void appendLeaf(StringBuilder json, DocViewParamData row, int dimensions) {
+    private static void appendLeaf(StringBuilder json, DocumentParameterRow row, int dimensions) {
         if (row.isCollection()) {
             json.append("[".repeat(dimensions));
             appendScalar(json, extractCollectionItemType(row.getType()), row.getExample());
@@ -138,10 +133,11 @@ public final class Json5ExampleRenderer {
                 || "boolean".equals(type) || "Boolean".equals(type);
     }
 
-    private static void appendDescription(StringBuilder json, DocViewParamData row) {
-        if (StringUtils.isNotBlank(row.getDesc())) {
-            json.append(INDENT).append("// ").append(row.getDesc());
+    public static void appendFieldComment(StringBuilder json, String indent, String description) {
+        if (StringUtils.isNotBlank(description)) {
+            for (String line : description.split("\\R")) {
+                json.append(indent).append("// ").append(line).append('\n');
+            }
         }
-        json.append('\n');
     }
 }

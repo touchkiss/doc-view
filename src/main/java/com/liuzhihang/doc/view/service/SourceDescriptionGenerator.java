@@ -4,7 +4,7 @@ import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiJavaDocumentedElement;
 import com.intellij.psi.PsiNamedElement;
-import com.liuzhihang.doc.view.common.Consts;
+import com.liuzhihang.doc.view.constant.TranslationConstant;
 import com.liuzhihang.doc.view.config.EasyDocConfigComponent;
 import com.liuzhihang.doc.view.service.gpt.GptService;
 import com.liuzhihang.doc.view.service.translator.TranslatorService;
@@ -25,7 +25,7 @@ final class SourceDescriptionGenerator {
         if (name == null) {
             name = owner instanceof PsiNamedElement named ? named.getName() : "";
         }
-        if (!Consts.AI_TRANSLATOR.contains(provider)) {
+        if (!TranslationConstant.AI_TRANSLATOR.contains(provider)) {
             return app.getService(TranslatorService.class).prepareTranslation(name == null ? "" : name, owner);
         }
 
@@ -69,6 +69,6 @@ final class SourceDescriptionGenerator {
 
     static boolean usesModel() {
         var settings = ApplicationManager.getApplication().getService(EasyDocConfigComponent.class).getState();
-        return Consts.AI_TRANSLATOR.contains(settings.getTranslator());
+        return TranslationConstant.AI_TRANSLATOR.contains(settings.getTranslator());
     }
 }

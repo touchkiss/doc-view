@@ -11,6 +11,6 @@
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
         <applicationService serviceInterface="com.liuzhihang.doc.view.service.ProtoCommentSupport"
-                            serviceImplementation="com.liuzhihang.doc.view.proto.ProtoCommentSupportImpl"/>
+                            serviceImplementation="com.liuzhihang.doc.view.service.impl.ProtoCommentSupportImpl"/>
     </extensions>
 </idea-plugin>

@@ -1,6 +1,6 @@
 # 原生 HTTP Client JSON5 增强
 
-已将 REST Client X 合入 Doc View 的同一个安装包。插件 ID 仍是 `com.liuzhihang.doc-view`，代码包为 `com.liuzhihang.doc.view.httpclient`。不需要独立安装 REST Client X；若已安装独立包，请先卸载独立包，安装新 Doc View 后重启 IDEA，避免两个插件同时包装原生动作。
+已将 REST Client X 合入 Doc View 的同一个安装包。插件 ID 仍是 `com.liuzhihang.doc-view`，代码包为 `com.liuzhihang.doc.view.integration.intellij.httpclient`。不需要独立安装 REST Client X；若已安装独立包，请先卸载独立包，安装新 Doc View 后重启 IDEA，避免两个插件同时包装原生动作。
 
 启用 IDEA HTTP Client 后，直接在 `.http` / `.rest` 中编写：
 
@@ -37,7 +37,7 @@ Content-Type: application/json
 
 构建复用 `/Applications/IntelliJ IDEA.app`。2026.3 的 Protocol Buffers 为独立插件，默认读取当前用户目录中的兼容插件；可用 `-PprotoPluginPath=/path/to/protoeditor` 指定其他安装位置。
 
-运行 HTTP 测试：`./gradlew test --tests 'com.liuzhihang.doc.view.httpclient.*'`。
+运行 HTTP 测试：`./gradlew test --tests 'com.liuzhihang.doc.view.integration.intellij.httpclient.*'`。
 
 
 可选 HTTP Client 缺失回归：`./gradlew httpClientDisabled`。此任务使用独立测试环境禁用 HTTP Client，检查 Doc View 原有服务与菜单仍可加载。

@@ -16,13 +16,13 @@ import com.intellij.psi.PsiMethod;
 import com.intellij.psi.PsiRecordComponent;
 import com.intellij.psi.SmartPointerManager;
 import com.intellij.psi.SmartPsiElementPointer;
-import com.liuzhihang.doc.view.common.Consts;
-import com.liuzhihang.doc.view.javadoc.service.generator.impl.FieldDocGenerator;
+import com.liuzhihang.doc.view.constant.TranslationConstant;
+import com.liuzhihang.doc.view.service.javadoc.generator.FieldDocGenerator;
 import com.liuzhihang.doc.view.service.gpt.GptService;
-import com.liuzhihang.doc.view.service.gpt.ModelRequestException;
+import com.liuzhihang.doc.view.exception.ModelRequestException;
 import com.liuzhihang.doc.view.config.EasyDocConfig;
 import com.liuzhihang.doc.view.config.EasyDocConfigComponent;
-import com.liuzhihang.doc.view.javadoc.service.JavaDocGeneratorServiceImpl;
+import com.liuzhihang.doc.view.service.javadoc.JavaDocGeneratorServiceImpl;
 import com.liuzhihang.doc.view.service.WriterService;
 
 import java.util.function.Supplier;
@@ -76,7 +76,7 @@ final class SourceCommentActionSupport {
                 return null;
             }
             Supplier<String> generation;
-            if (Consts.AI_TRANSLATOR.contains(provider)) {
+            if (TranslationConstant.AI_TRANSLATOR.contains(provider)) {
                 var model = service(GptService.class);
                 String kind = "field";
                 if (element instanceof PsiClass) {

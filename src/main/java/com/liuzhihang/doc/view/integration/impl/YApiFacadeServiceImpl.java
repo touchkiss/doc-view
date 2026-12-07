@@ -7,7 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 import com.liuzhihang.doc.view.integration.YApiFacadeService;
-import com.liuzhihang.doc.view.integration.YApiRemoteException;
+import com.liuzhihang.doc.view.exception.YApiRemoteException;
 import com.liuzhihang.doc.view.integration.dto.*;
 import com.liuzhihang.doc.view.utils.HttpUtils;
 import com.intellij.openapi.progress.ProcessCanceledException;
@@ -89,37 +89,79 @@ public class YApiFacadeServiceImpl implements YApiFacadeService {
     @Override
     public Optional<Long> findInterfaceId(String yapiUrl, Long projectId, String token,
                                           Long catId, String method, String path) throws Exception {
+        URIBuilder endpoint = new URIBuilder(yapiUrl + "/api/interface/list_cat")
+                .addParameter(CATEGORY_ID_PARAM, String.valueOf(catId)).addParameter("token", token);
+        return findMatches(endpoint, catId, method, path, true).stream()
+                .findFirst().map(YApiInterfaceSummary::getId);
+    }
+
+    public List<YApiInterfaceSummary> findInterfaces(String base, long projectId, String token,
+                                                     String path, String method) throws Exception {
+        URIBuilder endpoint = new URIBuilder(base + "/api/interface/list")
+                .addParameter("project_id", String.valueOf(projectId)).addParameter("token", token);
+        return findMatches(endpoint, null, method, path, false);
+    }
+
+    private List<YApiInterfaceSummary> findMatches(URIBuilder endpoint, Long catId, String method,
+                                                   String path, boolean firstOnly) throws Exception {
+        List<YApiInterfaceSummary> matches = new ArrayList<>();
         Set<Long> seenIds = new HashSet<>();
+        endpoint.setParameter("limit", String.valueOf(INTERFACE_PAGE_SIZE));
         for (long page = 1; ; page++) {
             ProgressManager.checkCanceled();
-            String url = new URIBuilder(yapiUrl + "/api/interface/list_cat")
-                    .addParameter(CATEGORY_ID_PARAM, String.valueOf(catId)).addParameter("token", token)
-                    .addParameter("page", String.valueOf(page)).addParameter("limit", String.valueOf(INTERFACE_PAGE_SIZE))
-                    .build().toString();
+            String url = endpoint.setParameter("page", String.valueOf(page)).build().toString();
             InterfacePage result = parseInterfaceList(get(url));
             List<YApiInterfaceSummary> interfaces = result.items();
             validatePage(result, page, seenIds);
-            Optional<Long> match = interfaces.stream()
-                    // list_cat scopes rows to catId; some servers omit the redundant row field.
-                    .filter(item -> item.getCatId() == null || catId.equals(item.getCatId()))
-                    .filter(item -> method.equalsIgnoreCase(item.getMethod()))
-                    .filter(item -> path.equals(item.getPath()))
-                    .map(YApiInterfaceSummary::getId)
-                    .findFirst();
-            if (match.isPresent()) {
-                return match;
+            for (YApiInterfaceSummary item : interfaces) {
+                if ((catId == null || item.getCatId() == null || catId.equals(item.getCatId()))
+                        && (method == null || method.equalsIgnoreCase(item.getMethod()))
+                        && path.equals(item.getPath())) {
+                    matches.add(item);
+                    if (firstOnly) {
+                        return matches;
+                    }
+                }
             }
             boolean hasMore = hasMorePages(result, page, seenIds.size(), interfaces.size());
             if (!hasMore) {
                 if (result.count() != null && seenIds.size() != result.count()) {
                     throw YApiRemoteException.responseInvalid(INCONSISTENT_PAGINATION);
                 }
-                return Optional.empty();
+                return matches;
             }
             if (interfaces.isEmpty()) {
                 throw YApiRemoteException.responseInvalid(INCONSISTENT_PAGINATION);
             }
         }
+    }
+
+    public JsonObject getInterface(String base, long projectId, String token, long id) throws Exception {
+        String url = new URIBuilder(base + "/api/interface/get")
+                .addParameter("id", String.valueOf(id)).addParameter("token", token).build().toString();
+        JsonObject response = parseObject(get(url), "读取接口详情");
+        requireSuccess(response, "读取接口详情");
+        JsonElement data = response.get("data");
+        if (data == null || !data.isJsonObject()) {
+            throw YApiRemoteException.responseInvalid("读取接口详情响应缺少 data");
+        }
+        JsonObject row = data.getAsJsonObject();
+        if (!Long.valueOf(id).equals(positiveId(row.get("_id")))
+                || !Long.valueOf(projectId).equals(positiveId(row.get("project_id")))
+                || StringUtils.isBlank(stringValue(row.get("path")))
+                || StringUtils.isBlank(stringValue(row.get(METHOD_KEY)))) {
+            throw YApiRemoteException.responseInvalid("接口详情的项目、接口 ID 或路由无效");
+        }
+        JsonObject detail = new JsonObject();
+        for (String key : List.of("_id", "project_id", "catid", "title", "path", "method", "status",
+                "desc", "markdown", "query_path", "req_headers", "req_params", "req_query", "req_body_type",
+                "req_body_form", "req_body_other", "req_body_is_json_schema", "res_body_type", "res_body",
+                "res_body_is_json_schema", "tag")) {
+            if (row.has(key)) {
+                detail.add(key, row.get(key));
+            }
+        }
+        return detail;
     }
 
     private static void validatePage(InterfacePage result, long page, Set<Long> seenIds)
@@ -205,6 +247,7 @@ public class YApiFacadeServiceImpl implements YApiFacadeService {
         YApiInterfaceSummary item = new YApiInterfaceSummary();
         item.setId(id);
         item.setCatId(catId);
+        item.setTitle(stringValue(row.get("title")));
         item.setMethod(method);
         item.setPath(path);
         return item;

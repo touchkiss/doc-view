@@ -25,8 +25,10 @@
 
 ```
 {
-    "displayName": "null",    // 显示名称
-    "memo": "null"    // 可选内容
+    // 显示名称
+    "displayName": "null",
+    // 可选内容
+    "memo": "null"
 }
 ```
 **请求示例**
@@ -47,8 +49,10 @@
 
 ```
 {
-    "displayName": "null",    // 显示名称
-    "memo": "null"    // 可选内容
+    // 显示名称
+    "displayName": "null",
+    // 可选内容
+    "memo": "null"
 }
 ```
 

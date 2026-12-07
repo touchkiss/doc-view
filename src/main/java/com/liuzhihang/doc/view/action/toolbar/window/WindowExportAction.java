@@ -8,9 +8,9 @@ import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.data.DocViewDataKeys;
+import com.liuzhihang.doc.view.ui.DocViewDataKeys;
 import com.liuzhihang.doc.view.render.DocumentMarkdownRenderer;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
+import com.liuzhihang.doc.view.utils.NotificationUtil;
 import com.liuzhihang.doc.view.ui.window.RootNode;
 import com.liuzhihang.doc.view.utils.BatchMarkdownExportFile;
 import com.liuzhihang.doc.view.utils.BatchMarkdownExportWriter;
@@ -38,7 +38,7 @@ public class WindowExportAction extends AnAction {
         RootNode rootNode = e.getData(DocViewDataKeys.WINDOW_ROOT_NODE);
 
         if (project == null || toolbar == null || rootNode == null || rootNode.getChildCount() == 0) {
-            DocViewNotification.notifyError(project, DocViewBundle.message("notify.window.export.empty"));
+            NotificationUtil.notifyError(project, DocViewBundle.message("notify.window.export.empty"));
             return;
         }
         // 选择路径
@@ -73,11 +73,11 @@ public class WindowExportAction extends AnAction {
                         BatchMarkdownExportWriter.write(Path.of(path),
                                 List.of(new BatchMarkdownExportFile("DocView.md", markdown)), indicator);
                         DocViewBackgroundTasks.invokeLater(project,
-                                () -> DocViewNotification.notifyInfo(project,
+                                () -> NotificationUtil.notifyInfo(project,
                                         DocViewBundle.message("notify.export.success")));
-                    }, throwable -> DocViewNotification.notifyError(project,
+                    }, throwable -> NotificationUtil.notifyError(project,
                             DocViewBundle.message("notify.export.fail")));
-                }, throwable -> DocViewNotification.notifyError(project,
+                }, throwable -> NotificationUtil.notifyError(project,
                         DocViewBundle.message("notify.export.fail")));
     }
 }

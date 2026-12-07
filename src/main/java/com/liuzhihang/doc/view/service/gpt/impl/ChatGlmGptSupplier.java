@@ -13,7 +13,7 @@ import com.auth0.jwt.algorithms.Algorithm;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
+import com.liuzhihang.doc.view.utils.HttpUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -44,7 +44,7 @@ public class ChatGlmGptSupplier extends AbstractGptSupplier {
         ChatGlmRequest request = new ChatGlmRequest();
         request.setMessages(Lists.newArrayList(message));
 
-        String response = HttpUtil.postJson(URL, headers, JSON.toJSONString(request), TIMEOUT);
+        String response = HttpUtils.postTranslationJson(URL, headers, JSON.toJSONString(request), TIMEOUT);
 
         JSONObject responseObject = JSON.parseObject(response);
         if (responseObject == null) {

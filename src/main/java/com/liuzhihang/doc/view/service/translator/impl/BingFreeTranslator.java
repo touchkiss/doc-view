@@ -11,7 +11,7 @@ import com.alibaba.fastjson2.JSONArray;
 import com.google.common.collect.Maps;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.psi.PsiElement;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
+import com.liuzhihang.doc.view.utils.HttpUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -82,7 +82,7 @@ public class BingFreeTranslator extends AbstractTranslator {
         for (int i = 1; i <= RETRY_TIMES; i++) {
             try {
                 // 翻译页较大，读超时至少5秒
-                String html = HttpUtil.get(TRANSLATOR_PAGE_URL, Math.max(getConfig().getTimeout(), 5000));
+                String html = HttpUtils.getTranslation(TRANSLATOR_PAGE_URL, Math.max(getConfig().getTimeout(), 5000));
                 if (parseAuth(html)) {
                     return;
                 }
@@ -155,9 +155,9 @@ public class BingFreeTranslator extends AbstractTranslator {
             headers.put("Content-Type", "application/x-www-form-urlencoded;charset=utf-8");
             headers.put("User-Agent", USER_AGENT);
             headers.put("Referer", baseUrl + "/translator");
-            String body = "text=" + HttpUtil.encode(text) + "&fromLang=" + fromLang + "&to=" + toLang
-                + "&token=" + HttpUtil.encode(token) + "&key=" + key;
-            json = HttpUtil.post(url, headers, body, getConfig().getTimeout());
+            String body = "text=" + HttpUtils.encode(text) + "&fromLang=" + fromLang + "&to=" + toLang
+                + "&token=" + HttpUtils.encode(token) + "&key=" + key;
+            json = HttpUtils.postTranslation(url, headers, body, getConfig().getTimeout());
             JSONArray response = JSON.parseArray(json);
             return Objects.requireNonNull(response).getJSONObject(0).getJSONArray("translations").getJSONObject(0)
                 .getString("text");

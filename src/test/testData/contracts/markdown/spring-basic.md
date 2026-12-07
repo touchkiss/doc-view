@@ -39,7 +39,8 @@ id=null
 
 ```
 {
-    "name": "null"    // 用户名称
+    // 用户名称
+    "name": "null"
 }
 ```
 

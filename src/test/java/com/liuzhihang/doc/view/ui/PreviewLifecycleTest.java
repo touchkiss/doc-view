@@ -27,8 +27,8 @@ import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.intellij.ui.jcef.JBCefApp;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
 import com.liuzhihang.doc.view.DocViewBundle;
 import com.liuzhihang.doc.view.config.TemplateSettings;
 import com.liuzhihang.doc.view.enums.FrameworkEnum;
@@ -144,8 +144,8 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
                         throw exception.getCause();
                     }
                 });
-        DocView first = presentationFixture("first-preview", guarded);
-        DocView second = presentationFixture("second-preview", guarded);
+        CodeDocument first = presentationFixture("first-preview", guarded);
+        CodeDocument second = presentationFixture("second-preview", guarded);
         TemplateSettings templates = TemplateSettings.getInstance(project);
         String original = templates.getDubboTemplate();
         Disposable owner = Disposer.newDisposable();
@@ -189,8 +189,8 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         }
     }
 
-    private static DocView presentationFixture(String name, PsiClass owner) {
-        DocView doc = new DocView(name);
+    private static CodeDocument presentationFixture(String name, PsiClass owner) {
+        CodeDocument doc = new CodeDocument(name);
         doc.setPsiClass(owner);
         doc.setDocTitle("Presentation fixture");
         doc.setType(FrameworkEnum.DUBBO);
@@ -306,7 +306,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
             dispatchThread.set(Thread.currentThread());
         });
         assertNull(fieldValue(markdownPane(form), "nativeMarkdownPreview", Object.class));
-        DocView doc = ApplicationManager.getApplication().runReadAction((Computable<DocView>) () ->
+        CodeDocument doc = ApplicationManager.getApplication().runReadAction((Computable<CodeDocument>) () ->
                 DocViewService.getInstance(project, owner).buildDoc(owner, null).getFirst());
         String expected = markdownText(doc);
         assertTrue(expected, expected.contains("payload"));
@@ -315,7 +315,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
 
     public void testPreviewCacheKeyTracksForkPojoTemplateAndDocumentCurlHost() throws Exception {
         PreviewForm form = createForm();
-        DocView docView = new DocView("Fork settings cache");
+        CodeDocument docView = new CodeDocument("Fork settings cache");
         docView.setPsiClass(fixtureClass);
         com.liuzhihang.doc.view.config.Settings settings =
                 com.liuzhihang.doc.view.config.Settings.getInstance(project);
@@ -324,12 +324,12 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         String oldPojo = templates.getPojoTemplate();
         String oldHost = settings.getCurlDocHost();
         try {
-            Object original = invoke(form, "markdownCacheKey", new Class<?>[]{DocView.class}, docView);
+            Object original = invoke(form, "markdownCacheKey", new Class<?>[]{CodeDocument.class}, docView);
             templates.setPojoTemplate(oldPojo + "\nFork template modification");
-            Object afterPojo = invoke(form, "markdownCacheKey", new Class<?>[]{DocView.class}, docView);
+            Object afterPojo = invoke(form, "markdownCacheKey", new Class<?>[]{CodeDocument.class}, docView);
             assertFalse("Changing the fork POJO template must invalidate preview Markdown", original.equals(afterPojo));
             settings.setCurlDocHost("https://preview.example.invalid");
-            Object afterHost = invoke(form, "markdownCacheKey", new Class<?>[]{DocView.class}, docView);
+            Object afterHost = invoke(form, "markdownCacheKey", new Class<?>[]{CodeDocument.class}, docView);
             assertFalse("Changing the document cURL host must invalidate preview Markdown", afterPojo.equals(afterHost));
         } finally {
             templates.setPojoTemplate(oldPojo);
@@ -341,9 +341,9 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         PreviewForm form = createForm();
         EdtTestUtil.runInEdtAndWait(() -> initializeUi(form));
 
-        DocView previous = new DocView("PreviousDoc");
+        CodeDocument previous = new CodeDocument("PreviousDoc");
         previous.setPsiClass(fixtureClass);
-        DocView failing = new DocView("FailingDoc");
+        CodeDocument failing = new CodeDocument("FailingDoc");
         failing.setPsiClass(fixtureClass);
 
         AtomicReference<String> loadingState = new AtomicReference<>();
@@ -353,7 +353,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
             setField(form, "currentMarkdownText", "# Previous document\n");
             setDocumentText(form, "# Previous document\n");
             setField(form, "currentDocView", failing);
-            invoke(form, "renderMarkdown", new Class<?>[]{DocView.class}, failing);
+            invoke(form, "renderMarkdown", new Class<?>[]{CodeDocument.class}, failing);
             loadingState.set(fieldValue(form, "markdownDocument", Document.class).getText());
             loadingExport.set(invoke(form, "captureSingleExport", new Class<?>[0]));
         });
@@ -369,15 +369,15 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
     public void testFailedRenderReplacesProgressWithVisibleTerminalState() throws Exception {
         PreviewForm form = createForm();
         EdtTestUtil.runInEdtAndWait(() -> initializeUi(form));
-        DocView failing = new DocView("FailingDoc");
+        CodeDocument failing = new CodeDocument("FailingDoc");
         failing.setPsiClass(fixtureClass);
-        // DocViewData dereferences the framework type; null creates a deterministic generation failure.
+        // DocumentTemplateModel dereferences the framework type; null creates a deterministic generation failure.
         failing.setType(null);
 
         AtomicReference<String> initialLoadingState = new AtomicReference<>();
         EdtTestUtil.runInEdtAndWait(() -> {
             setField(form, "currentDocView", failing);
-            invoke(form, "renderMarkdown", new Class<?>[]{DocView.class}, failing);
+            invoke(form, "renderMarkdown", new Class<?>[]{CodeDocument.class}, failing);
             initialLoadingState.set(fieldValue(form, "markdownDocument", Document.class).getText());
         });
 
@@ -416,7 +416,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         assertQueuedListTerminal(List::of, DocViewBundle.message("ui.preview.empty"));
     }
 
-    private void assertQueuedListTerminal(Supplier<List<DocView>> result, String terminal) throws Exception {
+    private void assertQueuedListTerminal(Supplier<List<CodeDocument>> result, String terminal) throws Exception {
         Disposable serviceOwner = Disposer.newDisposable();
         CountDownLatch called = new CountDownLatch(1);
         try {
@@ -499,11 +499,11 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         return createForm(listFixtureClass);
     }
 
-    private void replaceListService(Disposable owner, Supplier<List<DocView>> result) {
+    private void replaceListService(Disposable owner, Supplier<List<CodeDocument>> result) {
         ServiceContainerUtil.replaceService(ApplicationManager.getApplication(), DubboDocViewServiceImpl.class,
                 new DubboDocViewServiceImpl() {
                     @Override
-                    public List<DocView> buildDoc(PsiClass ownerClass, PsiMethod method) {
+                    public List<CodeDocument> buildDoc(PsiClass ownerClass, PsiMethod method) {
                         assertFalse("List generation must run off EDT", ApplicationManager.getApplication().isDispatchThread());
                         assertTrue("The service must be called under a read action", ApplicationManager.getApplication().isReadAccessAllowed());
                         return result.get();
@@ -514,7 +514,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
     public void testCurrentCancellationReplacesProgressAndStaleCallbacksCannotReplaceNewState() throws Exception {
         PreviewForm form = createForm();
         EdtTestUtil.runInEdtAndWait(() -> initializeUi(form));
-        DocView selected = new DocView("CurrentDoc");
+        CodeDocument selected = new CodeDocument("CurrentDoc");
         selected.setPsiClass(fixtureClass);
 
         EdtTestUtil.runInEdtAndWait(() -> {
@@ -547,7 +547,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
                 "# Latest document\n", documentText(form));
         assertEquals("# Latest document\n", fieldValue(form, "currentMarkdownText", String.class));
         assertSame("A stale cancellation must retain the current document identity", selected,
-                fieldValue(form, "currentDocView", DocView.class));
+                fieldValue(form, "currentDocView", CodeDocument.class));
     }
 
     public void testReloadInvalidatesRenderFromPreviousDocumentList() throws Exception {
@@ -557,7 +557,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
             PreviewForm form = createListForm();
             EdtTestUtil.runInEdtAndWait(() -> {
                 initializeUi(form);
-                DocView previous = presentationFixture("previous", fixtureClass);
+                CodeDocument previous = presentationFixture("previous", fixtureClass);
                 setField(form, "currentDocView", previous);
                 var requests = fieldValue(form, "renderRequests", PreviewRequests.class);
                 long oldRender = requests.invalidate();
@@ -565,7 +565,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
                 assertFalse("Reload must invalidate the prior document's renderer", requests.isCurrent(oldRender));
                 var document = fieldValue(form, "markdownDocument", Document.class);
                 String reloadText = document.getText();
-                invoke(form, "applyMarkdown", new Class<?>[]{DocView.class, String.class, long.class},
+                invoke(form, "applyMarkdown", new Class<?>[]{CodeDocument.class, String.class, long.class},
                         previous, "# Previous", oldRender);
                 assertEquals("A stale renderer cannot replace the reload status", reloadText, document.getText());
             });
@@ -578,9 +578,9 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
     public void testStaleSuccessfulRenderAndClosedFailureCannotChangePreview() throws Exception {
         PreviewForm form = createForm();
         EdtTestUtil.runInEdtAndWait(() -> initializeUi(form));
-        DocView older = new DocView("OlderDoc");
+        CodeDocument older = new CodeDocument("OlderDoc");
         older.setPsiClass(fixtureClass);
-        DocView latest = new DocView("LatestDoc");
+        CodeDocument latest = new CodeDocument("LatestDoc");
         latest.setPsiClass(fixtureClass);
 
         EdtTestUtil.runInEdtAndWait(() -> {
@@ -588,7 +588,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
             long current = fieldValue(form, "renderRequests", PreviewRequests.class).invalidate();
             setField(form, "currentMarkdownText", "# Latest document\n");
             setDocumentText(form, "# Latest document\n");
-            invoke(form, "applyMarkdown", new Class<?>[]{DocView.class, String.class, long.class},
+            invoke(form, "applyMarkdown", new Class<?>[]{CodeDocument.class, String.class, long.class},
                     older, "# Stale document\n", current - 1);
         });
         assertEquals("# Latest document\n", documentText(form));
@@ -607,11 +607,11 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         PreviewForm form = createForm();
         EdtTestUtil.runInEdtAndWait(() -> initializeUi(form));
 
-        DocView current = new DocView("业务文档-A");
+        CodeDocument current = new CodeDocument("业务文档-A");
         current.setPsiClass(fixtureClass);
-        DocView another = new DocView("业务文档-B");
+        CodeDocument another = new CodeDocument("业务文档-B");
         another.setPsiClass(fixtureClass);
-        List<DocView> sourceList = new ArrayList<>(List.of(current, another));
+        List<CodeDocument> sourceList = new ArrayList<>(List.of(current, another));
         Map<?, ?> classNames = ApplicationManager.getApplication().runReadAction((Computable<Map<?, ?>>) () ->
                 (Map<?, ?>) invoke(form, "captureClassPresentations", new Class<?>[]{List.class}, sourceList));
         EdtTestUtil.runInEdtAndWait(() -> {
@@ -655,7 +655,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         String originalTemplate = templates.getSpringTemplate();
         templates.setSpringTemplate("${DocView.name}\n" + originalTemplate);
         try {
-            DocView springDoc = buildMethodDoc(springClass, "springEndpoint");
+            CodeDocument springDoc = buildMethodDoc(springClass, "springEndpoint");
             assertEquals(FrameworkEnum.SPRING, springDoc.getType());
             String springExpected = markdownText(springDoc);
             assertTrue("The generated Spring contract should retain the real method name", springExpected.contains("springEndpoint"));
@@ -680,7 +680,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
                     void dubboEndpoint();
                 }
                 """);
-        DocView dubboDoc = buildMethodDoc(dubboClass, "dubboEndpoint");
+        CodeDocument dubboDoc = buildMethodDoc(dubboClass, "dubboEndpoint");
         assertEquals(FrameworkEnum.DUBBO, dubboDoc.getType());
         String dubboExpected = markdownText(dubboDoc);
         assertTrue("The generated Dubbo contract should retain the real method name", dubboExpected.contains("dubboEndpoint"));
@@ -715,8 +715,8 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         return form;
     }
 
-    private DocView buildMethodDoc(PsiClass targetClass, String methodName) {
-        return ApplicationManager.getApplication().runReadAction((Computable<DocView>) () -> {
+    private CodeDocument buildMethodDoc(PsiClass targetClass, String methodName) {
+        return ApplicationManager.getApplication().runReadAction((Computable<CodeDocument>) () -> {
             PsiMethod[] methods = targetClass.findMethodsByName(methodName, false);
             if (methods.length != 1) {
                 throw new AssertionError("Expected one fixture method named " + methodName);
@@ -725,16 +725,16 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         });
     }
 
-    private String markdownText(DocView docView) {
+    private String markdownText(CodeDocument docView) {
         return ApplicationManager.getApplication().runReadAction(
-                (Computable<String>) () -> DocViewData.markdownText(project, docView));
+                (Computable<String>) () -> DocumentTemplateModel.markdownText(project, docView));
     }
 
-    private void renderAndAssert(PreviewForm form, DocView sourceDoc, String expectedMarkdown, Thread dispatchThread)
+    private void renderAndAssert(PreviewForm form, CodeDocument sourceDoc, String expectedMarkdown, Thread dispatchThread)
             throws Exception {
         AtomicReference<Thread> generationThread = new AtomicReference<>();
         AtomicReference<Thread> applyThread = new AtomicReference<>();
-        DocView observedDoc = observingTypeThread(sourceDoc, generationThread);
+        CodeDocument observedDoc = observingTypeThread(sourceDoc, generationThread);
         Document document = fieldValue(form, "markdownDocument", Document.class);
         DocumentListener listener = new DocumentListener() {
             @Override
@@ -752,7 +752,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         try {
             EdtTestUtil.runInEdtAndWait(() -> {
                 setField(form, "currentDocView", observedDoc);
-                invoke(form, "renderMarkdown", new Class<?>[]{DocView.class}, observedDoc);
+                invoke(form, "renderMarkdown", new Class<?>[]{CodeDocument.class}, observedDoc);
             });
             awaitMarkdown(form, expectedMarkdown);
             assertEquals(expectedMarkdown, documentText(form));
@@ -768,7 +768,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         }
     }
 
-    private static DocView observingTypeThread(DocView source, AtomicReference<Thread> observedThread) {
+    private static CodeDocument observingTypeThread(CodeDocument source, AtomicReference<Thread> observedThread) {
         ThreadObservingDocView observed = new ThreadObservingDocView(observedThread);
         observed.setPsiClass(source.getPsiClass());
         observed.setPsiMethod(source.getPsiMethod());
@@ -804,7 +804,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         assertEquals("The asynchronous preview should finish with the generated Markdown", expectedMarkdown, actual);
     }
 
-    private static final class ThreadObservingDocView extends DocView {
+    private static final class ThreadObservingDocView extends CodeDocument {
         private final AtomicReference<Thread> observedThread;
 
         private ThreadObservingDocView(AtomicReference<Thread> observedThread) {

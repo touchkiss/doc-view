@@ -1,5 +1,6 @@
 package com.liuzhihang.doc.view.utils;
 
+import com.liuzhihang.doc.view.service.spring.SpringEndpoints;
 import com.intellij.codeInsight.AnnotationUtil;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.Project;
@@ -15,7 +16,7 @@ import com.liuzhihang.doc.view.constant.SpringConstant;
 import com.liuzhihang.doc.view.constant.SwaggerConstant;
 import com.liuzhihang.doc.view.dto.DocDescription;
 import com.liuzhihang.doc.view.dto.DocDescription.Source;
-import com.liuzhihang.doc.view.dto.DocViewParamData;
+import com.liuzhihang.doc.view.dto.DocumentParameterRow;
 import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -59,7 +60,7 @@ public class DocViewUtils {
         }
 
         // Spring Controller 还需要检查方法是否满足条件
-        if (SpringPsiUtils.isSpringClass(psiClass)) {
+        if (SpringEndpoints.isController(psiClass)) {
             return true;
         }
 
@@ -84,7 +85,7 @@ public class DocViewUtils {
             return false;
         }
 
-        if (SpringPsiUtils.isSpringMethod(psiMethod)) {
+        if (SpringEndpoints.isHandler(psiMethod)) {
             return true;
         }
 
@@ -670,7 +671,7 @@ public class DocViewUtils {
      * Compatibility boundary for legacy callers. Documentation edits are held in memory only;
      * this method deliberately leaves business source code and annotations unchanged.
      */
-    public static void writeComment(Project project, @NotNull Map<PsiElement, DocViewParamData> modifyBodyMap) {
+    public static void writeComment(Project project, @NotNull Map<PsiElement, DocumentParameterRow> modifyBodyMap) {
         // No source writes, standard annotation rewrites, or plugin-specific JavaDoc tags.
     }
 

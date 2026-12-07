@@ -14,10 +14,9 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiMethod;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.render.DocumentMarkdownRenderer;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
-import com.liuzhihang.doc.view.notification.DocViewNotification;
 import com.liuzhihang.doc.view.service.DocViewService;
 import com.liuzhihang.doc.view.ui.window.MethodNode;
 import org.apache.commons.lang3.StringUtils;
@@ -66,7 +65,7 @@ public class CustomFileUtils {
                 return null;
             }
 
-            DocView docView = service.buildClassMethodDoc(psiClass, psiMethod);
+            CodeDocument docView = service.buildClassMethodDoc(psiClass, psiMethod);
             indicator.checkCanceled();
             String markdownText = DocumentMarkdownRenderer.render(project, docView);
             indicator.checkCanceled();
@@ -83,9 +82,9 @@ public class CustomFileUtils {
             } catch (ProcessCanceledException ignored) {
                 // A closing project or canceled task must not publish a stale Scratch result.
             } catch (RuntimeException exception) {
-                DocViewNotification.notifyError(project, METHOD_DOC_GENERATION_FAILED);
+                NotificationUtil.notifyError(project, METHOD_DOC_GENERATION_FAILED);
             }
-        }, throwable -> DocViewNotification.notifyError(project, METHOD_DOC_GENERATION_FAILED));
+        }, throwable -> NotificationUtil.notifyError(project, METHOD_DOC_GENERATION_FAILED));
 
     }
 
@@ -104,12 +103,12 @@ public class CustomFileUtils {
         DocViewService service = DocViewService.getInstance(project, node.getPsiClass());
 
         // 解析获取 DocView, 从而可以获取接口信息
-        DocView docView = ApplicationManager.getApplication().runReadAction(
-                (Computable<DocView>) () -> service.buildClassMethodDoc(node.getPsiClass(), node.getPsiMethod()));
+        CodeDocument docView = ApplicationManager.getApplication().runReadAction(
+                (Computable<CodeDocument>) () -> service.buildClassMethodDoc(node.getPsiClass(), node.getPsiMethod()));
 
         StringBuilder builder = new StringBuilder();
         builder.append("### Doc View: ").append(docView.getName()).append("\n");
-        builder.append(docView.getMethod()).append(" {{host}}").append(docView.getPath());
+        builder.append(docView.getMethod()).append(" {{host}}").append(RequestExamplePath.resolve(docView).path());
 
         if (StringUtils.isNotBlank(docView.getReqFormExample())) {
             builder.append("?").append(docView.getReqFormExample());
@@ -155,7 +154,7 @@ public class CustomFileUtils {
                 FileEditorManager.getInstance(project).openFile(virtualFile, true);
             }
         } catch (IOException e) {
-            DocViewNotification.notifyError(project, DocViewBundle.message("notify.extensions.file.create.file", pathName));
+            NotificationUtil.notifyError(project, DocViewBundle.message("notify.extensions.file.create.file", pathName));
         }
     }
 

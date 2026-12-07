@@ -20,9 +20,9 @@ import com.intellij.ui.treeStructure.SimpleTree;
 import com.liuzhihang.doc.view.action.toolbar.window.WindowClearAction;
 import com.liuzhihang.doc.view.action.toolbar.window.catalog.CatalogClearAction;
 import com.liuzhihang.doc.view.DocViewBundle;
-import com.liuzhihang.doc.view.data.DocViewDataKeys;
-import com.liuzhihang.doc.view.dto.Body;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.ui.DocViewDataKeys;
+import com.liuzhihang.doc.view.dto.SchemaNode;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService.DtoSchemaCacheKey;
 import com.liuzhihang.doc.view.ui.window.DocViewNode;
@@ -167,7 +167,7 @@ public final class ClearCacheActionTest extends LightJavaCodeInsightFixtureTestC
 
     private DtoSchemaCacheKey seedCache(DtoSchemaCacheService cache, String typeIdentity) {
         DtoSchemaCacheKey key = cache.key("response", "clear-cache-safety." + typeIdentity);
-        Body body = new Body();
+        SchemaNode body = new SchemaNode();
         body.setName("cached-schema");
         cache.putBody(key, body);
         assertNotNull("The fixture must contain a readable cache entry before invoking the action", cache.getBody(key));
@@ -246,7 +246,7 @@ public final class ClearCacheActionTest extends LightJavaCodeInsightFixtureTestC
         }
 
         @Override
-        public List<DocView> docViewList() {
+        public List<CodeDocument> docViewList() {
             return List.of();
         }
 

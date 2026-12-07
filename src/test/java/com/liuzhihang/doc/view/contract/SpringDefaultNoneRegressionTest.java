@@ -16,9 +16,9 @@ import com.intellij.testFramework.IndexingTestUtil;
 import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.PsiTestUtil;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
-import com.liuzhihang.doc.view.dto.Param;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
+import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.service.impl.SpringDocViewServiceImpl;
 import com.liuzhihang.doc.view.utils.CurlUtils;
 import com.liuzhihang.doc.view.utils.SpringPsiUtils;
@@ -84,8 +84,8 @@ public final class SpringDefaultNoneRegressionTest extends LightJavaCodeInsightF
                         @RequestParam(value="withPayload", defaultValue="false") boolean withPayload) { return ""; }
                 }
                 """);
-        DocView doc = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, controller.getMethods()[0]);
-        List<Param> params = doc.getReqParamList();
+        CodeDocument doc = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, controller.getMethods()[0]);
+        List<RequestParameter> params = doc.getReqParamList();
         assertEquals(3, params.size());
         assertTrue("bizKey has no real default and is required", params.get(0).getRequired());
         assertFalse(params.get(1).getRequired());
@@ -93,10 +93,10 @@ public final class SpringDefaultNoneRegressionTest extends LightJavaCodeInsightF
         assertNull(params.get(0).getExample());
         assertNull(params.get(1).getExample());
         assertEquals("false", params.get(2).getExample());
-        assertFalse(DocViewData.markdownText(getProject(), doc).contains("\uE000"));
+        assertFalse(DocumentTemplateModel.markdownText(getProject(), doc).contains("\uE000"));
         assertFalse(CurlUtils.build(doc).contains("\uE000"));
-        assertTrue(DocViewData.markdownText(getProject(), doc).contains("|bizKey|String|Y|"));
-        assertTrue(DocViewData.markdownText(getProject(), doc).contains("|withPayload|boolean|N|false|"));
+        assertTrue(DocumentTemplateModel.markdownText(getProject(), doc).contains("|bizKey|String|Y|"));
+        assertTrue(DocumentTemplateModel.markdownText(getProject(), doc).contains("|withPayload|boolean|N|false|"));
     }
 
     public void testExplicitSentinelIsAbsentButEmptyAndConstantDefaultsAreReal() {
@@ -113,7 +113,7 @@ public final class SpringDefaultNoneRegressionTest extends LightJavaCodeInsightF
         assertEquals("Controller constants must resolve with the fixture JDK", "false",
                 JavaPsiFacade.getInstance(getProject()).getConstantEvaluationHelper()
                         .computeConstantExpression(controller.findFieldByName("FALSE", false).getInitializer()));
-        List<Param> params = SpringPsiUtils.buildFormParam(controller.getMethods()[0]);
+        List<RequestParameter> params = SpringPsiUtils.buildFormParam(controller.getMethods()[0]);
         assertTrue(params.get(0).getRequired());
         assertNull(params.get(0).getExample());
         assertEquals("", params.get(0).getDesc());

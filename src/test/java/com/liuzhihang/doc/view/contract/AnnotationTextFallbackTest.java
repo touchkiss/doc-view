@@ -16,8 +16,8 @@ import com.intellij.testFramework.LightProjectDescriptor;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.config.TemplateSettings;
-import com.liuzhihang.doc.view.dto.DocView;
-import com.liuzhihang.doc.view.dto.DocViewData;
+import com.liuzhihang.doc.view.dto.CodeDocument;
+import com.liuzhihang.doc.view.dto.DocumentTemplateModel;
 import com.liuzhihang.doc.view.service.impl.SpringDocViewServiceImpl;
 import com.liuzhihang.doc.view.testsupport.AnnotationStubs;
 import com.liuzhihang.doc.view.utils.DocViewUtils;
@@ -115,8 +115,8 @@ public final class AnnotationTextFallbackTest extends LightJavaCodeInsightFixtur
         assertEquals("  Swagger2 \"查询\"  ", DocViewUtils.getName(method));
         assertEquals("  OpenAPI \"说明\"\n第二行  ", DocViewUtils.getMethodDesc(method));
 
-        DocView docView = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, method);
-        String markdown = DocViewData.markdownText(getProject(), docView);
+        CodeDocument docView = new SpringDocViewServiceImpl().buildClassMethodDoc(controller, method);
+        String markdown = DocumentTemplateModel.markdownText(getProject(), docView);
         Path goldenFile = Path.of(getTestDataPath(), "contracts/markdown/annotation-text-fallback.md");
         String expectedMarkdown = StringUtil.convertLineSeparators(
                 Files.readString(goldenFile, StandardCharsets.UTF_8));

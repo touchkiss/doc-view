@@ -41,7 +41,7 @@ import java.util.StringJoiner;
 
 /**
  * 将 .proto 中的 message 合成为一个内存中的 Java 类, 以复用现有的 POJO 文档流水线
- * (PojoDocViewServiceImpl -> PojoUtils.buildBody -> Body -> DocViewData -> Velocity 模版)。
+ * (PojoDocViewServiceImpl -> PojoUtils.buildBody -> Body -> DocumentTemplateModel -> Velocity 模版)。
  * <p>
  * 生成规则:
  * <ul>

@@ -2,7 +2,7 @@ package com.liuzhihang.doc.view.utils;
 
 import com.liuzhihang.doc.view.constant.HeaderConstant;
 import com.liuzhihang.doc.view.dto.DocDescription;
-import com.liuzhihang.doc.view.dto.Header;
+import com.liuzhihang.doc.view.dto.RequestHeader;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -14,9 +14,9 @@ public class SpringHeaderUtils {
 
 
     @NotNull
-    public static Header buildJsonHeader() {
+    public static RequestHeader buildJsonHeader() {
 
-        Header header = new Header();
+        RequestHeader header = new RequestHeader();
         header.setRequired(true);
         header.setName("Content-Type");
         header.setValue(HeaderConstant.APPLICATION_JSON);
@@ -27,9 +27,9 @@ public class SpringHeaderUtils {
     }
 
     @NotNull
-    public static Header buildFormHeader() {
+    public static RequestHeader buildFormHeader() {
 
-        Header header = new Header();
+        RequestHeader header = new RequestHeader();
         header.setRequired(true);
         header.setName("Content-Type");
         header.setValue(HeaderConstant.APPLICATION_FORM);

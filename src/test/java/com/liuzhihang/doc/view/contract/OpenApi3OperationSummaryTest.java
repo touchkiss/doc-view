@@ -5,7 +5,7 @@ import com.intellij.psi.PsiJavaFile;
 import com.intellij.psi.PsiMethod;
 import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.service.DocViewService;
 import com.liuzhihang.doc.view.service.DtoSchemaCacheService;
 import com.liuzhihang.doc.view.testsupport.AnnotationStubs;
@@ -58,7 +58,7 @@ public final class OpenApi3OperationSummaryTest extends LightJavaCodeInsightFixt
         PsiMethod method = method("summaryOnly");
 
         DocViewService service = DocViewService.getInstance(getProject(), controller);
-        DocView docView = service.buildClassMethodDoc(controller, method);
+        CodeDocument docView = service.buildClassMethodDoc(controller, method);
 
         assertEquals("查询用户", docView.getName());
         assertEquals("按 ID 查询用户", docView.getDesc());

@@ -10,7 +10,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.google.common.collect.Maps;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.psi.PsiElement;
-import com.liuzhihang.doc.view.common.util.HttpUtil;
+import com.liuzhihang.doc.view.utils.HttpUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -50,7 +50,7 @@ public class MicrosoftTranslator extends AbstractTranslator {
             if (StringUtils.isNotBlank(getConfig().getMicrosoftRegion())) {
                 headers.put("Ocp-Apim-Subscription-Region", getConfig().getMicrosoftRegion());
             }
-            json = HttpUtil.postJson(url, headers, JSON.toJSONString(body), getConfig().getTimeout());
+            json = HttpUtils.postTranslationJson(url, headers, JSON.toJSONString(body), getConfig().getTimeout());
             JSONArray response = JSON.parseArray(json);
             return Objects.requireNonNull(response).getJSONObject(0).getJSONArray("translations").getJSONObject(0).getString("text");
         } catch (Exception _) {

@@ -9,7 +9,7 @@ import com.intellij.psi.PsiMethod;
 import com.intellij.ui.treeStructure.SimpleNode;
 import com.intellij.ui.treeStructure.SimpleTree;
 import com.intellij.ui.SimpleTextAttributes;
-import com.liuzhihang.doc.view.dto.DocView;
+import com.liuzhihang.doc.view.dto.CodeDocument;
 import com.liuzhihang.doc.view.utils.DocViewUtils;
 
 import java.awt.event.InputEvent;
@@ -103,7 +103,7 @@ public class ClassNode extends DocViewNode {
     }
 
     @Override
-    public List<DocView> docViewList() {
+    public List<CodeDocument> docViewList() {
         return methodNodes.stream().map(MethodNode::docViewList).flatMap(Collection::stream).collect(Collectors.toList());
     }
 
