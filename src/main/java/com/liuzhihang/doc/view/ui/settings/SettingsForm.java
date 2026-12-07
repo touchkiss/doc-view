@@ -41,7 +41,7 @@ public final class SettingsForm {
 
     private final Project project;
     private final JPanel rootPanel = new JPanel(new BorderLayout());
-    private final JCheckBox generatedRequestJson5 = new JCheckBox("在 Open in HTTP Client 生成的 JSON 请求体中添加字段注释（JSON5）");
+    private final JCheckBox generatedRequestJson5 = new JCheckBox("Open in HTTP Client 展开嵌套请求字段并添加注释（JSON5）");
     private final JCheckBox lineMarkerCheckBox = new JCheckBox();
     private final JCheckBox includeNormalInterfaceCheckBox = new JCheckBox();
 

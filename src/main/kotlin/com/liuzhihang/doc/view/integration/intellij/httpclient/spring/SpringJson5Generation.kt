@@ -29,8 +29,8 @@ internal class SpringJson5Generation(private val project: Project, private val s
                 fallback.run()
                 return@launch
             }
-            val schema = try {
-                withContext(Dispatchers.Default) { readAction { source.element?.let(GeneratedJson5Body::schema) } }
+            val body = try {
+                withContext(Dispatchers.Default) { readAction { source.element?.let(GeneratedJson5Body::from) } }
             } catch (e: ProcessCanceledException) {
                 throw e
             } catch (e: CancellationException) {
@@ -42,9 +42,9 @@ internal class SpringJson5Generation(private val project: Project, private val s
             val native = DefaultHttpRequestGenerationStrategy
             val strategy = object : HttpRequestGenerationStrategy by native {
                 override suspend fun processAllRequests(requests: List<HttpRequest>, currentEditor: Editor) {
-                    if (schema != null && GeneratedJson5Body.enabled(project)) {
+                    if (body != null && GeneratedJson5Body.enabled(project)) {
                         WriteCommandAction.runWriteCommandAction(project) {
-                            GeneratedJson5Body.annotate(requests, currentEditor, schema)
+                            body.populate(requests, currentEditor)
                         }
                     }
                     native.processAllRequests(requests, currentEditor)
