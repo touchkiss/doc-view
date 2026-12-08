@@ -5,7 +5,7 @@ import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.util.concurrency.AppExecutorUtil;
-import com.intellij.util.proxy.CommonProxy;
+import com.intellij.util.net.JdkProxyProvider;
 import com.liuzhihang.doc.view.DocViewBundle;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.Header;
@@ -29,7 +29,6 @@ import java.net.InetSocketAddress;
 import java.net.MalformedURLException;
 import java.net.Proxy;
 import java.net.URI;
-import java.net.URL;
 import java.net.URLEncoder;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -232,9 +231,18 @@ public final class HttpUtils {
     private static HttpClientBuilder translationClient(String url, int connectTimeout, int socketTimeout)
             throws MalformedURLException {
         var config = RequestConfig.custom().setConnectTimeout(connectTimeout).setSocketTimeout(socketTimeout);
-        URL target = new URL(url);
+        URI target;
+        try {
+            target = new URI(url);
+        } catch (URISyntaxException e) {
+            throw new MalformedURLException("Invalid translation URL");
+        }
+        if (target.getHost() == null || !("http".equalsIgnoreCase(target.getScheme())
+                || "https".equalsIgnoreCase(target.getScheme()))) {
+            throw new MalformedURLException("Invalid translation URL");
+        }
         if (!isLoopback(target.getHost())) {
-            List<Proxy> proxies = CommonProxy.getInstance().select(target);
+            List<Proxy> proxies = JdkProxyProvider.getInstance().getProxySelector().select(target);
             if (proxies != null) {
                 for (Proxy proxy : proxies) {
                     if (proxy != null && proxy.type() != Proxy.Type.DIRECT) {

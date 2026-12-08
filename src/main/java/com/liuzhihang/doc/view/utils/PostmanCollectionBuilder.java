@@ -21,6 +21,7 @@ public final class PostmanCollectionBuilder {
         String method = doc.getMethod().toUpperCase(Locale.ROOT);
         boolean bodyMethod = Set.of("POST", "PUT", "PATCH").contains(method);
         boolean json = doc.getContentType() == ContentTypeEnum.JSON;
+        boolean multipart = doc.getContentType() == ContentTypeEnum.MULTIPART;
         var example = RequestExamplePath.resolve(doc);
         String path = example.path();
         List<RequestParameter> remaining = example.remaining();
@@ -43,6 +44,9 @@ public final class PostmanCollectionBuilder {
                 if (h == null || StringUtils.isBlank(h.getName())) {
                     continue;
                 }
+                if (multipart && CONTENT_TYPE.equalsIgnoreCase(h.getName())) {
+                    continue;
+                }
                 JsonObject header = pair(h.getName(), h.getValue(), h.getDesc());
                 headers.add(header);
                 if (h.getName().equalsIgnoreCase(CONTENT_TYPE)) {
@@ -50,9 +54,13 @@ public final class PostmanCollectionBuilder {
                 }
             }
         }
-        addBody(doc, remaining, bodyMethod, json, hasType, headers, request);
+        if (multipart) {
+            addMultipartBody(doc, request);
+        } else {
+            addBody(doc, remaining, bodyMethod, json, hasType, headers, request);
+        }
         request.add("header", headers);
-        String rawUrl = buildUrl(path, remaining, bodyMethod, json, url);
+        String rawUrl = buildUrl(path, remaining, !bodyMethod || json || multipart, url);
         url.addProperty("raw", rawUrl); request.add("url", url); item.add("request", request);
         JsonArray items = new JsonArray(); items.add(item); root.add("item", items);
         return GSON.toJson(root);
@@ -98,9 +106,28 @@ public final class PostmanCollectionBuilder {
         }
     }
 
-    private static String buildUrl(String path, List<RequestParameter> remaining, boolean bodyMethod, boolean json, JsonObject url) {
+    private static void addMultipartBody(CodeDocument doc, JsonObject request) {
+        JsonArray fields = new JsonArray();
+        for (MultipartPart part : doc.getMultipartParts()) {
+            var schema = part.schema();
+            JsonObject field = pair(schema.getName(), schema.getExample(), schema.getDesc());
+            field.addProperty("type", part.file() ? "file" : "text");
+            field.addProperty("contentType", part.contentType());
+            if (part.file()) {
+                field.remove("value");
+                field.addProperty("src", schema.getExample());
+            }
+            fields.add(field);
+        }
+        JsonObject body = new JsonObject();
+        body.addProperty("mode", "formdata");
+        body.add("formdata", fields);
+        request.add("body", body);
+    }
+
+    private static String buildUrl(String path, List<RequestParameter> remaining, boolean queryOnUrl, JsonObject url) {
         StringBuilder rawUrl = new StringBuilder("{{host}}").append(path);
-        if ((!bodyMethod || json) && !remaining.isEmpty()) {
+        if (queryOnUrl && !remaining.isEmpty()) {
             JsonArray query = new JsonArray();
             boolean first = !path.contains("?");
             for (RequestParameter p : remaining) {

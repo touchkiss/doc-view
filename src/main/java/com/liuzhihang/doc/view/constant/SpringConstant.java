@@ -41,6 +41,7 @@ public final class SpringConstant {
     public static final String REQUEST_BODY = "org.springframework.web.bind.annotation.RequestBody";
 
     public static final String REQUEST_PARAM = "org.springframework.web.bind.annotation.RequestParam";
+    public static final String BIND_PARAM = "org.springframework.web.bind.annotation.BindParam";
     public static final String REQUEST_PART = "org.springframework.web.bind.annotation.RequestPart";
     /**
      * header

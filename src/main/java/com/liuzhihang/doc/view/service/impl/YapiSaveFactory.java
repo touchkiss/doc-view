@@ -11,9 +11,11 @@ import com.liuzhihang.doc.view.dto.RequestHeader;
 import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import com.liuzhihang.doc.view.integration.dto.YApiCat;
+import com.liuzhihang.doc.view.integration.dto.YApiBodyForm;
 import com.liuzhihang.doc.view.integration.dto.YApiHeader;
 import com.liuzhihang.doc.view.integration.dto.YApiQuery;
 import com.liuzhihang.doc.view.integration.dto.YapiSave;
+import com.liuzhihang.doc.view.render.MarkdownExamples;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.commonmark.node.Node;
@@ -45,8 +47,18 @@ public final class YapiSaveFactory {
             save.setMethod(docView.getMethod());
             save.setPath(docView.getPath());
         }
-        save.setReqBodyType(docView.getContentType().toString().toLowerCase());
-        save.setReqBodyForm(new ArrayList<>());
+        boolean multipart = docView.getContentType() == ContentTypeEnum.MULTIPART;
+        save.setReqBodyType(multipart ? "form" : docView.getContentType().toString().toLowerCase());
+        save.setReqBodyForm(multipart ? docView.getMultipartParts().stream().map(part -> {
+            var field = new YApiBodyForm();
+            var schema = part.schema();
+            field.setName(schema.getName());
+            field.setType(part.file() ? "file" : "text");
+            field.setExample(schema.getExample());
+            field.setDesc(schema.getDesc());
+            field.setRequired(Boolean.TRUE.equals(schema.getRequired()) ? "1" : "0");
+            return field;
+        }).toList() : new ArrayList<>());
         save.setReqParams(new ArrayList<>());
         save.setReqHeaders(buildReqHeaders(docView.getHeaderList()));
         save.setReqQuery(buildReqQuery(docView.getReqParamList()));
@@ -70,10 +82,13 @@ public final class YapiSaveFactory {
         String requestJson5 = templateModel == null ? null : templateModel.getRequestJson5();
         String responseJson5 = templateModel == null ? null : templateModel.getResponseJson5();
         String curlMarkdown = docView.getPsiClass() == null ? "" : DocumentTemplateModel.curlMarkdown(docView);
+        String requestExample = docView.getContentType() == ContentTypeEnum.MULTIPART
+                ? MarkdownExamples.requestExample(docView)
+                : "```" + docView.getContentType() + "\n"
+                + (StringUtils.isBlank(requestJson5) ? docView.getReqBodyExample() : requestJson5) + "\n```";
         return "**接口名称:**\n\n" + docView.getName() + "\n\n"
                 + "**接口描述:**\n\n" + docView.getDesc() + "\n\n"
-                + "**请求示例:**\n\n```" + docView.getContentType() + "\n"
-                + (StringUtils.isBlank(requestJson5) ? docView.getReqBodyExample() : requestJson5) + "\n```\n\n"
+                + "**请求示例:**\n\n" + requestExample + "\n\n"
                 + "**返回示例:**\n\n```json\n"
                 + (StringUtils.isBlank(responseJson5) ? docView.getRespExample() : responseJson5) + "\n```\n\n"
                 + "**curl example:**\n\n" + curlMarkdown;

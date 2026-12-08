@@ -58,7 +58,7 @@ public final class MarkdownTables {
             builder.append("|").append(data.getName())
                     .append("|").append(data.getType())
                     .append("|").append(Boolean.TRUE.equals(data.getRequired()) ? "Y" : "N")
-                    .append("|").append(data.getExample())
+                    .append("|").append(data.getExample() == null ? null : markdownDescription(data.getExample()))
                     .append("|").append(markdownDescription(data.getDesc()))
                     .append("|").append(Arrays.stream(new String[]{data.getSince(), data.getVersion()}).filter(StringUtils::isNotBlank).collect(Collectors.joining("-")))
                     .append("|").append("\n");
@@ -99,7 +99,7 @@ public final class MarkdownTables {
             builder.append("|").append(data.getPrefixSymbol1()).append(data.getPrefixSymbol2()).append(data.getName())
                     .append("|").append(data.getType())
                     .append("|").append(data.getRequired() ? "Y" : "N")
-                    .append("|").append(data.getExample())
+                    .append("|").append(data.getExample() == null ? null : markdownDescription(data.getExample()))
                     .append("|").append(markdownDescription(data.getDesc()))
                     .append("|").append(Arrays.stream(new String[]{data.getSince(), data.getVersion()}).filter(StringUtils::isNotBlank).collect(Collectors.joining("-")))
                     .append("|").append("\n");
@@ -133,7 +133,7 @@ public final class MarkdownTables {
 
         for (DocumentParameterRow data : dataList) {
             builder.append("|").append(data.getName())
-                    .append("|").append(data.getExample())
+                    .append("|").append(data.getExample() == null ? null : markdownDescription(data.getExample()))
                     .append("|").append(data.getRequired() ? "Y" : "N")
                     .append("|").append(markdownDescription(data.getDesc()))
                     .append("|").append(Arrays.stream(new String[]{data.getSince(), data.getVersion()}).filter(StringUtils::isNotBlank).collect(Collectors.joining("-")))

@@ -124,9 +124,11 @@ public class DocumentTemplateModel {
         this.requestParamDataList = TemplateParameterMapper.paramDataList(docView.getReqParamList());
         this.requestParam = MarkdownTables.paramMarkdown(requestParamDataList);
 
-        this.requestBodyDataList = buildBodyDataList(project, docView.getReqBody().getChildList());
+        var bodyNodes = docView.getMultipartParts().isEmpty() ? docView.getReqBody().getChildList()
+                : docView.getMultipartParts().stream().map(MultipartPart::schema).toList();
+        this.requestBodyDataList = buildBodyDataList(project, bodyNodes);
         this.requestBody = bodyMarkdown(requestBodyDataList, settings.getSeparateParam());
-        this.requestJson5 = Json5ExampleRenderer.render(requestBodyDataList);
+        this.requestJson5 = docView.getMultipartParts().isEmpty() ? Json5ExampleRenderer.render(requestBodyDataList) : "";
         this.requestExample = MarkdownExamples.requestExample(docView);
 
         this.responseParamDataList = buildBodyDataList(project, docView.getRespBody().getChildList());

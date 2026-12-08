@@ -6,6 +6,7 @@ import com.liuzhihang.doc.view.utils.CurlHostUtils;
 import com.liuzhihang.doc.view.utils.CurlUtils;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import com.liuzhihang.doc.view.utils.RequestExamplePath;
+import com.liuzhihang.doc.view.utils.RestRequestBuilder;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Locale;
@@ -36,6 +37,9 @@ public final class MarkdownExamples {
     }
 
     public static String requestExample(CodeDocument docView) {
+        if (docView.getContentType() == ContentTypeEnum.MULTIPART) {
+            return codeBlock("http", RestRequestBuilder.build(docView, false).stripTrailing());
+        }
         String form = codeBlock("Form", docView.getReqFormExample());
         String body = codeBlock("JSON", docView.getReqBodyExample());
         var example = RequestExamplePath.resolve(docView);

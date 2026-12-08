@@ -73,6 +73,8 @@ public final class SourceDescriptionService {
             }
         }
         addBody(result, "请求体", doc.getReqBody(), Collections.newSetFromMap(new IdentityHashMap<>()), true);
+        doc.getMultipartParts().forEach(part -> addBody(result, "请求体", part.schema(),
+                Collections.newSetFromMap(new IdentityHashMap<>()), false));
         addBody(result, "响应体", doc.getRespBody(), Collections.newSetFromMap(new IdentityHashMap<>()), true);
         return List.copyOf(result);
     }

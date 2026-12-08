@@ -13,6 +13,7 @@ public enum ContentTypeEnum {
 
     JSON("Content-Type", "application/json"),
     FORM("Content-Type", "application/x-www-form-urlencoded"),
+    MULTIPART("Content-Type", "multipart/form-data"),
 
     ;
 

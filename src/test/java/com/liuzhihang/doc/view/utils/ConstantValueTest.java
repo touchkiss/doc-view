@@ -11,6 +11,7 @@ import com.intellij.testFramework.fixtures.LightJavaCodeInsightFixtureTestCase;
 import com.liuzhihang.doc.view.config.Settings;
 import com.liuzhihang.doc.view.dto.SchemaNode;
 import com.liuzhihang.doc.view.dto.RequestParameter;
+import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 
 import javax.tools.ToolProvider;
 import java.nio.file.Files;
@@ -201,6 +202,30 @@ public class ConstantValueTest extends LightJavaCodeInsightFixtureTestCase {
         assertEquals("pageSize", params.get(1).getName());
     }
 
+    public void testUsesBindParamAliasesRegardlessOfRecordNamingSetting() {
+        PsiClass controller = javaClassNamed(springSource("""
+                @java.lang.annotation.Target({java.lang.annotation.ElementType.PARAMETER, java.lang.annotation.ElementType.FIELD})
+                @interface BindParam { String value() default ""; }
+                @interface ModelAttribute {}
+                @interface GetMapping { String value(); }
+                record OrderQuery(@BindParam("page_size") Integer pageSize,
+                                  @BindParam(sourceconstants.OrderConstants.REQUEST_ID) String mainOrderNo,
+                                  @BindParam String buyerId,
+                                  String deliveryType) {}
+                class Controller {
+                    @GetMapping("/orders")
+                    void list(@ModelAttribute OrderQuery query) {}
+                }
+                """), "Controller");
+        PsiMethod list = controller.findMethodsByName("list", false)[0];
+
+        List<String> expected = List.of("page_size", "request_id", "buyerId", "deliveryType");
+        for (boolean snakeCase : new boolean[]{false, true}) {
+            Settings.getInstance(getProject()).setFieldNameCaseType(snakeCase);
+            assertEquals(expected, SpringPsiUtils.buildFormParam(list).stream().map(RequestParameter::getName).toList());
+        }
+    }
+
     public void testKeepsExplicitRequestParamNameForBeanField() {
         PsiClass controller = javaClassNamed(springSource(
                 "class Request { @RequestParam(name = \"user_id\") String userId; } "
@@ -210,6 +235,56 @@ public class ConstantValueTest extends LightJavaCodeInsightFixtureTestCase {
 
         assertEquals(1, params.size());
         assertEquals("user_id", params.get(0).getName());
+    }
+
+    public void testParsesCookieBindingsAndMultipartBodySeparatelyFromQueryParameters() {
+        myFixture.addClass("""
+                package org.springframework.web.multipart;
+                public interface MultipartFile {}
+                """);
+        PsiClass controller = javaClassNamed(springSource("""
+                @interface PostMapping { String value(); }
+                @interface CookieValue {
+                    String name() default "";
+                    String value() default "";
+                    boolean required() default true;
+                    String defaultValue() default "";
+                }
+                @interface RequestPart {
+                    String name() default "";
+                    String value() default "";
+                    boolean required() default true;
+                }
+                record UploadMeta(String title) {}
+                class Controller {
+                    @PostMapping("/upload")
+                    void upload(@RequestParam("q") String query,
+                                @CookieValue("session_id") String sessionId,
+                                @CookieValue(name = "locale", defaultValue = "zh") String language,
+                                @RequestPart("file") org.springframework.web.multipart.MultipartFile upload,
+                                @RequestPart(name = "metadata", required = false) UploadMeta meta) {}
+                }
+                """), "Controller");
+        PsiMethod upload = controller.findMethodsByName("upload", false)[0];
+
+        assertEquals(ContentTypeEnum.MULTIPART, SpringPsiUtils.contentType(upload));
+        assertEquals(List.of("q"), SpringPsiUtils.buildFormParam(upload).stream().map(RequestParameter::getName).toList());
+
+        var cookie = SpringPsiUtils.buildHeader(upload).stream()
+                .filter(header -> "Cookie".equals(header.getName())).findFirst().orElseThrow();
+        assertEquals("session_id=; locale=zh", cookie.getValue());
+        assertTrue(cookie.getRequired());
+        assertTrue(cookie.getDesc().contains("locale (optional), default: zh"));
+
+        var parts = SpringPsiUtils.buildMultipartParts(upload);
+        assertEquals(2, parts.size());
+        assertEquals("file", parts.getFirst().schema().getName());
+        assertTrue(parts.getFirst().file());
+        assertTrue(parts.getFirst().schema().getRequired());
+        assertEquals("metadata", parts.getLast().schema().getName());
+        assertEquals("application/json", parts.getLast().contentType());
+        assertFalse(parts.getLast().schema().getRequired());
+        assertEquals("title", parts.getLast().schema().getChildList().getFirst().getName());
     }
 
     private PsiClass javaClassNamed(String source, String name) {

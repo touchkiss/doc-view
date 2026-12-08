@@ -76,8 +76,11 @@ public class SpringDocViewServiceImpl implements DocViewService {
         docView.setType(FrameworkEnum.SPRING);
 
         PsiParameter requestBody = SpringPsiUtils.requestBodyParam(psiMethod);
-        ContentTypeEnum contentType = requestBody == null ? ContentTypeEnum.FORM : ContentTypeEnum.JSON;
+        ContentTypeEnum contentType = SpringPsiUtils.contentType(psiMethod);
         docView.setContentType(contentType);
+        if (contentType == ContentTypeEnum.MULTIPART) {
+            docView.setMultipartParts(SpringPsiUtils.buildMultipartParts(psiMethod));
+        }
         if (psiMethod.hasParameters()) {
             docView.setReqParamList(SpringPsiUtils.buildFormParam(psiMethod));
             docView.setReqFormExample(SpringPsiUtils.reqParamKV(docView.getReqParamList()));

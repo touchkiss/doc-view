@@ -112,6 +112,8 @@ public class CodeDocument {
      */
     private List<RequestParameter> reqParamList;
 
+    private List<MultipartPart> multipartParts = List.of();
+
     /**
      * body 参数
      */

@@ -55,12 +55,31 @@ public final class CurlUtils {
             if (header == null || StringUtils.isBlank(header.getName())) {
                 continue;
             }
+            if (docView.getContentType() == ContentTypeEnum.MULTIPART && "Content-Type".equalsIgnoreCase(header.getName())) {
+                continue;
+            }
             String value = header.getValue() != null ? header.getValue() : "";
             parts.add("-H '" + header.getName() + ": " + escapeSingleQuoted(value) + "'");
         }
     }
 
     private static void appendBody(CodeDocument docView, String method, List<RequestParameter> formBodyParams, List<String> parts) {
+        if (docView.getContentType() == ContentTypeEnum.MULTIPART) {
+            for (var part : docView.getMultipartParts()) {
+                String example = StringUtils.defaultString(part.schema().getExample());
+                String field = part.schema().getName() + "=";
+                if (part.file()) {
+                    parts.add("-F '" + escapeSingleQuoted(field + "@" + example + ";type=" + part.contentType()) + "'");
+                } else if ("application/json".equals(part.contentType())) {
+                    // Keep semicolons inside JSON strings out of curl's form option syntax.
+                    parts.add("-F '" + escapeSingleQuoted(field + example.replace(";", "\\u003b")
+                            + ";type=" + part.contentType()) + "'");
+                } else {
+                    parts.add("--form-string '" + escapeSingleQuoted(field + example) + "'");
+                }
+            }
+            return;
+        }
         if (!isBodyMethod(method)) {
             return;
         }
@@ -114,14 +133,15 @@ public final class CurlUtils {
         var example = RequestExamplePath.resolve(docView);
         List<RequestParameter> nonPathParams = example.remaining();
 
-        boolean queryOnUrl = !isBodyMethod(docView.getMethod()) || docView.getContentType() == ContentTypeEnum.JSON;
+        boolean multipart = docView.getContentType() == ContentTypeEnum.MULTIPART;
+        boolean queryOnUrl = !isBodyMethod(docView.getMethod()) || docView.getContentType() == ContentTypeEnum.JSON || multipart;
 
         StringBuilder url = new StringBuilder("{{host}}").append(example.path());
         List<RequestParameter> formBodyParams = new ArrayList<>();
 
         if (queryOnUrl && !nonPathParams.isEmpty()) {
-            url.append("?");
-            appendQueryParameters(url, nonPathParams);
+            url.append(multipart && example.path().contains("?") ? "&" : "?");
+            appendQueryParameters(url, nonPathParams, multipart);
         } else {
             formBodyParams.addAll(nonPathParams);
         }
@@ -129,13 +149,15 @@ public final class CurlUtils {
         return new UrlBuildResult(url.toString(), formBodyParams);
     }
 
-    private static void appendQueryParameters(StringBuilder url, List<RequestParameter> params) {
+    private static void appendQueryParameters(StringBuilder url, List<RequestParameter> params, boolean encode) {
         for (int i = 0; i < params.size(); i++) {
             if (i > 0) {
                 url.append("&");
             }
             RequestParameter param = params.get(i);
-            url.append(param.getName()).append("=").append(StringUtils.defaultString(param.getExample()));
+            String value = StringUtils.defaultString(param.getExample());
+            url.append(encode ? RequestExamplePath.encode(param.getName()) : param.getName()).append("=")
+                    .append(encode ? RequestExamplePath.encode(value) : value);
         }
     }
 

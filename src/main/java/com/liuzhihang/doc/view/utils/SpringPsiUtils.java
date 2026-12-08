@@ -21,6 +21,7 @@ import com.liuzhihang.doc.view.dto.DocDescription;
 import com.liuzhihang.doc.view.dto.DocDescription.Source;
 import com.liuzhihang.doc.view.dto.RequestHeader;
 import com.liuzhihang.doc.view.dto.JsonWireType;
+import com.liuzhihang.doc.view.dto.MultipartPart;
 import com.liuzhihang.doc.view.dto.RequestParameter;
 import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import org.apache.commons.lang3.StringUtils;
@@ -100,7 +101,12 @@ public class SpringPsiUtils extends ParamPsiUtils {
      * @return Context-Type
      */
     public static ContentTypeEnum contentType(@NotNull PsiMethod psiMethod) {
-
+        for (PsiParameter parameter : psiMethod.getParameterList().getParameters()) {
+            ProgressManager.checkCanceled();
+            if (parameter.hasAnnotation(SpringConstant.REQUEST_PART) && !DocViewUtils.isExcludeParameter(parameter)) {
+                return ContentTypeEnum.MULTIPART;
+            }
+        }
         return requestBodyParam(psiMethod) == null ? ContentTypeEnum.FORM : ContentTypeEnum.JSON;
     }
 
@@ -177,7 +183,121 @@ public class SpringPsiUtils extends ParamPsiUtils {
             header.setValue(example);
             list.add(header);
         }
+        appendCookieHeader(psiMethod, list);
         return list;
+    }
+
+    private static void appendCookieHeader(PsiMethod method, List<RequestHeader> headers) {
+        List<String> values = new ArrayList<>();
+        List<String> descriptions = new ArrayList<>();
+        boolean required = false;
+        for (PsiParameter parameter : method.getParameterList().getParameters()) {
+            ProgressManager.checkCanceled();
+            PsiAnnotation binding = parameter.getAnnotation(SpringConstant.COOKIE_VALUE);
+            if (binding == null || DocViewUtils.isExcludeParameter(parameter)) {
+                continue;
+            }
+            String name = parameterName(parameter);
+            boolean cookieRequired = isParameterRequired(parameter);
+            String defaultValue = springDefaultValue(binding);
+            String example = defaultValue != null ? defaultValue : parameterMetadata(parameter, ANNOTATION_EXAMPLE);
+            values.add(name + "=" + StringUtils.defaultString(example));
+            String description = parameterDescription(method, parameter, true).render();
+            String detail = name + (cookieRequired ? " (required)" : " (optional)");
+            if (defaultValue != null) {
+                detail += ", default: " + defaultValue;
+            }
+            if (StringUtils.isNotBlank(description)) {
+                detail += " — " + description;
+            }
+            descriptions.add(detail);
+            required |= cookieRequired;
+        }
+        if (values.isEmpty()) {
+            return;
+        }
+        RequestHeader header = headers.stream().filter(h -> "Cookie".equalsIgnoreCase(h.getName()))
+                .findFirst().orElse(null);
+        if (header == null) {
+            header = new RequestHeader();
+            header.setName("Cookie");
+            headers.add(header);
+        } else {
+            if (StringUtils.isNotBlank(header.getValue())) {
+                values.addFirst(header.getValue());
+            }
+            if (StringUtils.isNotBlank(header.getDesc())) {
+                descriptions.addFirst(header.getDesc());
+            }
+        }
+        header.setRequired(required || Boolean.TRUE.equals(header.getRequired()));
+        header.setValue(String.join("; ", values));
+        header.setDescription(header.getDescription().with(Source.GENERATED, String.join("; ", descriptions)));
+    }
+
+    public static List<MultipartPart> buildMultipartParts(PsiMethod method) {
+        List<MultipartPart> parts = new ArrayList<>();
+        for (PsiParameter parameter : method.getParameterList().getParameters()) {
+            ProgressManager.checkCanceled();
+            if (!parameter.hasAnnotation(SpringConstant.REQUEST_PART) || DocViewUtils.isExcludeParameter(parameter)) {
+                continue;
+            }
+            PsiType type = parameter.getType();
+            if (type instanceof PsiClassType optional && isOptional(optional) && optional.getParameterCount() == 1) {
+                type = optional.getParameters()[0];
+            }
+            boolean file = isUploadType(type);
+            boolean bytes = type instanceof PsiArrayType array && PsiTypes.byteType().equals(array.getComponentType());
+            boolean text = type instanceof PsiPrimitiveType || FieldTypeConstant.FIELD_TYPE.containsKey(type.getPresentableText());
+            String contentType = file || bytes ? "application/octet-stream" : text ? "text/plain" : "application/json";
+            SchemaNode schema = file || bytes || text ? new SchemaNode() : buildBody(parameter, type);
+            schema.setPsiElement(parameter);
+            schema.setName(parameterName(parameter));
+            schema.setType(type.getPresentableText());
+            schema.setRequired(isParameterRequired(parameter));
+            schema.setDescription(parameterDescription(method, parameter, true));
+            String example = parameterMetadata(parameter, ANNOTATION_EXAMPLE);
+            if (example == null) {
+                if (file || bytes) {
+                    example = "./example.bin";
+                } else if (text) {
+                    Object sample = type instanceof PsiPrimitiveType
+                            ? PsiTypesUtil.getDefaultValue(type) : FieldTypeConstant.FIELD_TYPE.get(type.getPresentableText());
+                    example = Objects.toString(sample, "");
+                } else {
+                    example = multipartJsonExample(type);
+                }
+            }
+            schema.setExample(example);
+            parts.add(new MultipartPart(schema, contentType, file || bytes));
+        }
+        return parts;
+    }
+
+    private static String multipartJsonExample(PsiType type) {
+        if (type instanceof PsiArrayType array) {
+            String item = getRespBodyJson(array.getComponentType());
+            return StringUtils.isBlank(item) ? "[]" : "[\n" + item + "\n]";
+        }
+        if (InheritanceUtil.isInheritor(type, CommonClassNames.JAVA_UTIL_MAP)) {
+            return "{}";
+        }
+        return StringUtils.defaultIfBlank(getRespBodyJson(type), "{}");
+    }
+
+    private static boolean isUploadType(PsiType type) {
+        if (type instanceof PsiArrayType array) {
+            type = array.getComponentType();
+        } else if (type instanceof PsiClassType classType && InheritanceUtil.isInheritor(type, CommonClassNames.JAVA_UTIL_COLLECTION)) {
+            type = PsiUtil.extractIterableTypeParameter(classType, false);
+        }
+        return type != null && (InheritanceUtil.isInheritor(type, "org.springframework.web.multipart.MultipartFile")
+                || InheritanceUtil.isInheritor(type, "jakarta.servlet.http.Part")
+                || InheritanceUtil.isInheritor(type, "javax.servlet.http.Part"));
+    }
+
+    private static boolean isOptional(PsiType type) {
+        return type instanceof PsiClassType classType && classType.rawType().equalsToText("java.util.Optional");
     }
 
     /**
@@ -188,8 +308,11 @@ public class SpringPsiUtils extends ParamPsiUtils {
      */
     @NotNull
     public static SchemaNode buildBody(@NotNull PsiParameter parameter) {
+        return buildBody(parameter, parameter.getType());
+    }
+
+    private static SchemaNode buildBody(PsiParameter parameter, PsiType type) {
         SchemaNode root = new SchemaNode();
-        PsiType type = parameter.getType();
         // 基本类型
         if (type instanceof PsiPrimitiveType || FieldTypeConstant.FIELD_TYPE.containsKey(type.getPresentableText())) {
             SchemaNode body = new SchemaNode();
@@ -321,6 +444,9 @@ public class SpringPsiUtils extends ParamPsiUtils {
             if (AnnotationUtil.isAnnotated(parameter, SpringConstant.REQUEST_HEADER, 0)) {
                 continue;
             }
+            if (parameter.hasAnnotation(SpringConstant.COOKIE_VALUE) || parameter.hasAnnotation(SpringConstant.REQUEST_PART)) {
+                continue;
+            }
 
             // 需要排除的字段
             if (DocViewUtils.isExcludeParameter(parameter)) {
@@ -365,14 +491,15 @@ public class SpringPsiUtils extends ParamPsiUtils {
                 }
                 // 参数是类, get 请求只有一层
                 if (fieldClass.isRecord()) {
+                    boolean modelAttribute = parameter.hasAnnotation(SpringConstant.MODEL_ATTRIBUTE);
                     for (PsiRecordComponent component : fieldClass.getRecordComponents()) {
                         ProgressManager.checkCanceled();
-                String componentName = requestParamName(component, DocViewUtils.fieldName(component, false));
+                        String componentName = recordQueryParamName(component, modelAttribute);
                         if (!paramNameSet.add(componentName)) {
                             continue;
                         }
                         if (component.getType() instanceof PsiPrimitiveType || FieldTypeConstant.FIELD_TYPE.containsKey(component.getType().getPresentableText())) {
-                            list.add(buildPramFromComponent(component));
+                            list.add(buildPramFromComponent(component, componentName));
                         }
                     }
                 } else {
@@ -419,17 +546,31 @@ public class SpringPsiUtils extends ParamPsiUtils {
         return param;
     }
 
-    private static RequestParameter buildPramFromComponent(PsiRecordComponent component) {
+    private static RequestParameter buildPramFromComponent(PsiRecordComponent component, String parameterName) {
         RequestParameter param = new RequestParameter();
         param.setPsiElement(component);
         param.setRequired(DocViewUtils.isRequired(component));
-        param.setName(requestParamName(component, DocViewUtils.fieldName(component, false)));
+        param.setName(parameterName);
         param.setDescription(DocViewUtils.fieldDescription(component));
         param.setExample(getExample(component, ""));
         PsiType componentType = component.getType();
         JsonWireType wireType = JacksonPsiUtils.resolveJsonWireType(component, componentType);
         param.setType(wireType.isOverridden() ? wireType.getJsonType() : componentType.getPresentableText());
         return param;
+    }
+
+    private static String recordQueryParamName(PsiRecordComponent component, boolean modelAttribute) {
+        PsiAnnotation bindParam = component.getAnnotation(SpringConstant.BIND_PARAM);
+        if (bindParam != null) {
+            Object value = PsiConstantUtils.constantValue(bindParam.findDeclaredAttributeValue(ANNOTATION_VALUE));
+            if (value instanceof String name && !name.isEmpty()) {
+                return name;
+            }
+        }
+        if (modelAttribute) {
+            return component.getName();
+        }
+        return requestParamName(component, DocViewUtils.fieldName(component, false));
     }
 
     private static String requestParamName(PsiModifierListOwner owner, String defaultName) {
@@ -581,7 +722,7 @@ public class SpringPsiUtils extends ParamPsiUtils {
 
     private static PsiAnnotation springBindingAnnotation(PsiParameter parameter) {
         for (String annotationName : List.of(SpringConstant.REQUEST_PARAM, SpringConstant.PATH_VARIABLE,
-                SpringConstant.REQUEST_HEADER)) {
+                SpringConstant.REQUEST_HEADER, SpringConstant.COOKIE_VALUE, SpringConstant.REQUEST_PART)) {
             ProgressManager.checkCanceled();
             PsiAnnotation annotation = parameter.getAnnotation(annotationName);
             if (annotation != null) {
@@ -600,11 +741,16 @@ public class SpringPsiUtils extends ParamPsiUtils {
         PsiAnnotation springAnnotation = springBindingAnnotation(parameter);
         if (springAnnotation != null) {
             String annotationName = springAnnotation.getQualifiedName();
-            if ((SpringConstant.REQUEST_PARAM.equals(annotationName) || SpringConstant.REQUEST_HEADER.equals(annotationName))
+            if ((SpringConstant.REQUEST_PARAM.equals(annotationName) || SpringConstant.REQUEST_HEADER.equals(annotationName)
+                    || SpringConstant.COOKIE_VALUE.equals(annotationName))
                     && hasCustomSpringDefaultValue(springAnnotation)) {
                 return false;
             }
 
+            if ((SpringConstant.COOKIE_VALUE.equals(annotationName) || SpringConstant.REQUEST_PART.equals(annotationName))
+                    && isOptional(parameter.getType())) {
+                return false;
+            }
             Boolean required = declaredBooleanValue(springAnnotation, "required");
             return !Boolean.FALSE.equals(required);
         }

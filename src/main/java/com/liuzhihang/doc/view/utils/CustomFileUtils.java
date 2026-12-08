@@ -106,6 +106,12 @@ public class CustomFileUtils {
         CodeDocument docView = ApplicationManager.getApplication().runReadAction(
                 (Computable<CodeDocument>) () -> service.buildClassMethodDoc(node.getPsiClass(), node.getPsiMethod()));
 
+        if (docView.getContentType() == ContentTypeEnum.MULTIPART || docView.getHeaderList() != null
+                && docView.getHeaderList().stream().anyMatch(header -> "Cookie".equalsIgnoreCase(header.getName()))) {
+            open(project, node.httpPath(project), RestRequestBuilder.build(docView, false));
+            return;
+        }
+
         StringBuilder builder = new StringBuilder();
         builder.append("### Doc View: ").append(docView.getName()).append("\n");
         builder.append(docView.getMethod()).append(" {{host}}").append(RequestExamplePath.resolve(docView).path());

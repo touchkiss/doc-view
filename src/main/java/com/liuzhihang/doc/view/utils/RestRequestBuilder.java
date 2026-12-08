@@ -19,30 +19,43 @@ public final class RestRequestBuilder {
         String method = doc.getMethod().toUpperCase(Locale.ROOT);
         boolean bodyMethod = Set.of("POST", "PUT", "PATCH").contains(method);
         boolean json = doc.getContentType() == ContentTypeEnum.JSON;
+        boolean multipart = doc.getContentType() == ContentTypeEnum.MULTIPART;
         var example = RequestExamplePath.resolve(doc);
         String path = example.path();
         List<String> params = example.remaining().stream()
-                .map(p -> p.getName() + "=" + StringUtils.defaultString(p.getExample())).toList();
+                .map(p -> multipart
+                        ? RequestExamplePath.encode(p.getName()) + "=" + RequestExamplePath.encode(StringUtils.defaultString(p.getExample()))
+                        : p.getName() + "=" + StringUtils.defaultString(p.getExample())).toList();
         StringBuilder out = new StringBuilder("### ").append(StringUtils.defaultString(doc.getName()).replace('\n', ' ').replace('\r', ' ')).append('\n')
                 .append(method).append(" {{host}}").append(path);
-        if ((!bodyMethod || json) && !params.isEmpty()) {
+        if ((!bodyMethod || json || multipart) && !params.isEmpty()) {
             out.append(path.contains("?") ? "&" : "?").append(String.join("&", params));
         }
         out.append('\n');
         boolean contentType = false;
         if (doc.getHeaderList() != null) {
             for (RequestHeader h : doc.getHeaderList()) {
-            if (h == null || StringUtils.isBlank(h.getName())) {
-                continue;
+                if (h == null || StringUtils.isBlank(h.getName())) {
+                    continue;
+                }
+                if ("Content-Type".equalsIgnoreCase(h.getName())) {
+                    if (multipart) {
+                        continue;
+                    }
+                    contentType = true;
+                }
+                out.append(h.getName()).append(": ").append(StringUtils.defaultString(h.getValue())).append('\n');
             }
-            out.append(h.getName()).append(": ").append(StringUtils.defaultString(h.getValue())).append('\n');
-            if (h.getName().equalsIgnoreCase("Content-Type")) {
-                contentType = true;
-            }
-        }
         }
         String body = "";
-        if (bodyMethod && json && StringUtils.isNotBlank(doc.getReqBodyExample())) {
+        if (multipart) {
+            String boundary = "DocViewBoundary";
+            while (containsBoundary(doc, boundary)) {
+                boundary += "_";
+            }
+            out.append("Content-Type: multipart/form-data; boundary=").append(boundary).append('\n');
+            body = multipartBody(doc, boundary);
+        } else if (bodyMethod && json && StringUtils.isNotBlank(doc.getReqBodyExample())) {
             body = doc.getReqBodyExample().trim();
             if (json5) {
                 try { body = commentedJson(body, doc.getReqBody()); }
@@ -61,6 +74,30 @@ public final class RestRequestBuilder {
             out.append('\n').append(body).append('\n');
         }
         return out.toString();
+    }
+
+    private static boolean containsBoundary(CodeDocument doc, String boundary) {
+        return doc.getMultipartParts().stream().anyMatch(part ->
+                StringUtils.contains(part.schema().getExample(), "--" + boundary));
+    }
+
+    private static String multipartBody(CodeDocument doc, String boundary) {
+        StringBuilder body = new StringBuilder();
+        for (MultipartPart part : doc.getMultipartParts()) {
+            String name = part.schema().getName().replace("\\", "\\\\").replace("\"", "\\\"")
+                    .replace("\r", "%0D").replace("\n", "%0A");
+            body.append("--").append(boundary).append('\n')
+                    .append("Content-Disposition: form-data; name=\"").append(name).append('"');
+            if (part.file()) {
+                body.append("; filename=\"example.bin\"");
+            }
+            body.append("\nContent-Type: ").append(part.contentType()).append("\n\n");
+            if (part.file()) {
+                body.append("< ");
+            }
+            body.append(StringUtils.defaultString(part.schema().getExample())).append('\n');
+        }
+        return body.append("--").append(boundary).append("--").toString();
     }
 
     public static String commentedJson(String json, SchemaNode schema) {
