@@ -11,6 +11,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 根据光标位置定位 .proto 文件中的 message 定义。
@@ -96,5 +97,16 @@ public final class ProtoMessageResolver {
         }
 
         return ProtoToPsiClassConverter.convert(message, psiFile.getProject());
+    }
+
+    /** Field-based operations can disambiguate top-level messages when invoked on the file. */
+    public static List<PsiClass> candidateClasses(PsiFile file, PsiElement selection) {
+        PbMessageType selected = PsiTreeUtil.getParentOfType(selection, PbMessageType.class, false);
+        var messages = selected == null
+                ? PsiTreeUtil.getChildrenOfTypeAsList(file, PbMessageType.class) : List.of(selected);
+        return messages.stream()
+                .map(message -> ProtoToPsiClassConverter.convert(message, file.getProject()))
+                .filter(Objects::nonNull)
+                .toList();
     }
 }

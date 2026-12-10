@@ -15,7 +15,6 @@ import com.intellij.protobuf.lang.psi.PbSymbol;
 import com.intellij.protobuf.lang.psi.PbTypeName;
 import com.intellij.protobuf.lang.util.BuiltInType;
 import com.intellij.psi.PsiClass;
-import com.intellij.psi.PsiComment;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiField;
@@ -29,7 +28,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -37,7 +35,6 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.StringJoiner;
 
 /**
  * 将 .proto 中的 message 合成为一个内存中的 Java 类, 以复用现有的 POJO 文档流水线
@@ -400,53 +397,9 @@ public final class ProtoToPsiClassConverter {
          */
         @Nullable
         private String commentOf(PsiElement element) {
-
-            if (!(element instanceof PbCommentOwner owner)) {
-                return null;
-            }
-
-            List<PsiComment> comments = new ArrayList<>(owner.getLeadingComments());
-            if (comments.isEmpty()) {
-                comments.addAll(owner.getTrailingComments());
-            }
-
-            StringJoiner joiner = new StringJoiner(" ");
-            for (PsiComment comment : comments) {
-                String text = cleanComment(comment.getText());
-                if (StringUtils.isNotBlank(text)) {
-                    joiner.add(text);
-                }
-            }
-
-            String result = joiner.toString();
-            return StringUtils.isBlank(result) ? null : result;
-        }
-
-        /**
-         * 去掉注释符号, 并压平换行
-         */
-        private String cleanComment(@Nullable String text) {
-            if (text == null) {
-                return "";
-            }
-            String cleaned = text.trim();
-            if (cleaned.startsWith("/*")) {
-                cleaned = cleaned.substring(2);
-                if (cleaned.endsWith("*/")) {
-                    cleaned = cleaned.substring(0, cleaned.length() - 2);
-                }
-            } else if (cleaned.startsWith("//")) {
-                cleaned = cleaned.substring(2);
-            }
-            // 逐行去掉 JavaDoc 风格的前导 *
-            StringJoiner joiner = new StringJoiner(" ");
-            for (String line : cleaned.split("\\R")) {
-                String trimmed = Strings.CS.removeStart(line.trim(), "*").trim();
-                if (StringUtils.isNotBlank(trimmed)) {
-                    joiner.add(trimmed);
-                }
-            }
-            return joiner.toString();
+            return element instanceof PbCommentOwner owner
+                    ? StringUtils.defaultIfBlank(ProtoComments.description(owner).replace('\n', ' '), null)
+                    : null;
         }
 
         /**

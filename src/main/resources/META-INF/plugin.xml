@@ -175,6 +175,8 @@
                 <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="ctrl alt BACK_SLASH"/>
                 <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="meta alt BACK_SLASH"/>
             </action>
+            <action id="liuzhihang.doc.sourceComments.clipboardJson5"
+                    class="com.liuzhihang.doc.view.action.ClipboardJson5Action" text="JSON → JSON5"/>
             <action id="liuzhihang.doc.sourceComments.analyzeTerms" class="com.liuzhihang.doc.view.action.AnalyzeProjectTermsAction"
                     text="AI 分析项目术语"/>
         </group>

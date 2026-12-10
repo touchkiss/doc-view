@@ -242,7 +242,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
         });
     }
 
-    public void testNativeMarkdownPreviewIsMountedAndSharesGeneratedText() {
+    public void testNativeMarkdownPreviewStartsAfterLayoutAndSharesGeneratedText() {
         var form = EdtTestUtil.runInEdtAndGet(() -> new PreviewForm(fixtureClass, null,
                 (project, file) -> new MarkdownPreviewFileEditorProvider().createEditor(project, file)));
         forms.add(form);
@@ -254,8 +254,7 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
             var panel = fieldValue(form, "previewContentPanel", javax.swing.JPanel.class);
             assertSame(preview.getComponent(), panel.getComponent(0));
             var mainEditor = fieldValue(preview, "mainEditor", StateFlow.class);
-            assertSame("The native renderer requires the associated Markdown editor",
-                    fieldValue(markdownPane(form), "markdownEditor", Editor.class), mainEditor.getValue());
+            assertNull("Creating the popup contents must not start the native renderer", mainEditor.getValue());
 
             String markdown = "# Heading\n\n| Name | Value |\n|---|---|\n| status | OK |\n\n" +
                     "> [!NOTE]\n> Sample\n\n" + "```java\nint example = 1;\n```\n";
@@ -263,10 +262,28 @@ public final class PreviewLifecycleTest extends LightJavaCodeInsightFixtureTestC
             var previewDocument = FileDocumentManager.getInstance().getDocument(preview.getFile());
             assertNotNull(previewDocument);
             assertEquals(markdown, previewDocument.getText());
-
-            form.dispose();
-            assertTrue(Disposer.isDisposed(preview));
         });
+        var panel = fieldValue(form, "previewContentPanel", javax.swing.JPanel.class);
+        try {
+            EdtTestUtil.runInEdtAndWait(() -> {
+                FileEditor preview = fieldValue(markdownPane(form), "nativeMarkdownPreview", FileEditor.class);
+                var mainEditor = fieldValue(preview, "mainEditor", StateFlow.class);
+                panel.getParent().remove(panel);
+                panel.addNotify();
+                assertTrue(preview.getComponent().isShowing());
+                assertEquals(0, preview.getComponent().getWidth());
+                assertNull("Showing a zero-sized component must not start the renderer", mainEditor.getValue());
+                panel.setSize(640, 480);
+                panel.doLayout();
+                PlatformTestUtil.dispatchAllEventsInIdeEventQueue();
+                assertSame("The first layout must start the renderer with the existing Markdown document",
+                        fieldValue(markdownPane(form), "markdownEditor", Editor.class), mainEditor.getValue());
+                form.dispose();
+                assertTrue(Disposer.isDisposed(preview));
+            });
+        } finally {
+            EdtTestUtil.runInEdtAndWait(panel::removeNotify);
+        }
     }
 
     public void testBrowserlessPreviewKeepsSourceAndDisposesIdempotently() throws Exception {

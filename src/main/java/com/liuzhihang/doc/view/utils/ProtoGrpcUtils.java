@@ -3,12 +3,14 @@ package com.liuzhihang.doc.view.utils;
 import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.fileTypes.FileType;
 import com.intellij.psi.*;
+import com.liuzhihang.doc.view.render.Json5ExampleRenderer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Utility class for parsing proto file gRPC service definitions.
@@ -27,6 +29,10 @@ public final class ProtoGrpcUtils {
      */
     private static final Pattern RPC_METHOD_PATTERN = Pattern.compile(
             "\\s*rpc\\s+(\\w+)\\s*\\((\\w+)\\)\\s*returns\\s*\\((\\w+)\\)");
+
+    private static final Pattern LEADING_RPC_COMMENT = Pattern.compile(
+            "(?m)^\\h*(//[^\\r\\n]*(?:\\R\\h*//[^\\r\\n]*)*+|/\\*(?:(?!\\*/)[\\s\\S])*+\\*/)\\h*\\R\\z");
+    private static final Pattern TRAILING_RPC_COMMENT = Pattern.compile("\\h*;\\h*//(.*)");
 
     /**
      * Pattern to match service definition: service ServiceName {
@@ -110,6 +116,31 @@ public final class ProtoGrpcUtils {
         return new String[]{serviceName, methodName, requestType, responseType};
     }
 
+    @NotNull
+    public static String extractMethodComment(@NotNull Editor editor) {
+        String line = getCurrentLine(editor);
+        Matcher rpc = RPC_METHOD_PATTERN.matcher(line);
+        if (!rpc.lookingAt()) {
+            return "";
+        }
+
+        var document = editor.getDocument();
+        int lineNumber = document.getLineNumber(editor.getCaretModel().getOffset());
+        int lineStart = document.getLineStartOffset(lineNumber);
+        Matcher leading = LEADING_RPC_COMMENT.matcher(document.getCharsSequence()).region(0, lineStart);
+        if (leading.find()) {
+            String comment = leading.group(1);
+            boolean block = comment.startsWith("/*");
+            String content = block ? comment.substring(2, comment.length() - 2) : comment;
+            return content.lines()
+                    .map(part -> part.strip().replaceFirst(block ? "^\\*" : "^//", "").strip())
+                    .filter(part -> !part.isEmpty())
+                    .collect(Collectors.joining("\n"));
+        }
+        Matcher trailing = TRAILING_RPC_COMMENT.matcher(line.substring(rpc.end()));
+        return trailing.matches() ? trailing.group(1).strip() : "";
+    }
+
     /**
      * Find the service name containing the current cursor position.
      *
@@ -170,7 +201,7 @@ public final class ProtoGrpcUtils {
      *
      * @param psiFile the proto file
      * @param messageTypeName the message type name to parse
-     * @return list of [fieldName, fieldType] pairs
+     * @return list of [fieldName, fieldType, comment] entries
      */
     @NotNull
     public static List<String[]> parseMessageFields(@NotNull PsiFile psiFile, @NotNull String messageTypeName) {
@@ -221,6 +252,11 @@ public final class ProtoGrpcUtils {
      */
     @NotNull
     public static String generateJsonBody(@NotNull List<String[]> fields) {
+        return generateJsonBody(fields, false);
+    }
+
+    @NotNull
+    static String generateJsonBody(@NotNull List<String[]> fields, boolean descriptions) {
         if (fields.isEmpty()) {
             return "{}";
         }
@@ -232,6 +268,9 @@ public final class ProtoGrpcUtils {
             String fieldType = field[1];
             String defaultValue = getDefaultValueForType(fieldType);
 
+            if (descriptions && field.length > 2) {
+                Json5ExampleRenderer.appendFieldComment(json, "  ", field[2]);
+            }
             json.append("  \"").append(fieldName).append("\": ").append(defaultValue);
             if (i < fields.size() - 1) {
                 json.append(",");
@@ -250,7 +289,7 @@ public final class ProtoGrpcUtils {
      * @return default value as string
      */
     @NotNull
-    private static String getDefaultValueForType(@NotNull String fieldType) {
+    static String getDefaultValueForType(@NotNull String fieldType) {
         String lowerType = fieldType.toLowerCase();
 
         // Numeric types

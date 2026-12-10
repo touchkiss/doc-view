@@ -29,6 +29,10 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.HierarchyEvent;
+import java.awt.event.HierarchyListener;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiFunction;
 
@@ -119,14 +123,56 @@ final class MarkdownPreviewPane implements Disposable {
         try {
             nativeMarkdownPreview = previewFactory.apply(project, file);
             if (nativeMarkdownPreview instanceof MarkdownPreviewFileEditor preview) {
-                // The native renderer needs the editor's caret and document to submit its first render.
-                preview.setMainEditor(markdownEditor);
+                startNativePreviewWhenLaidOut(preview);
             }
         } catch (ProcessCanceledException canceled) {
             throw canceled;
         } catch (RuntimeException | LinkageError failure) {
             disableNativePreview(failure);
         }
+    }
+
+    private void startNativePreviewWhenLaidOut(MarkdownPreviewFileEditor preview) {
+        var component = preview.getComponent();
+        // Binding the source editor starts the renderer. Wait until its popup has a visible viewport.
+        class PreviewActivation extends ComponentAdapter implements HierarchyListener {
+            @Override
+            public void componentResized(ComponentEvent event) {
+                startIfReady();
+            }
+
+            @Override
+            public void hierarchyChanged(HierarchyEvent event) {
+                if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
+                    startIfReady();
+                }
+            }
+
+            private void startIfReady() {
+                if (nativeMarkdownPreview != preview || !component.isShowing()
+                        || component.getWidth() <= 0 || component.getHeight() <= 0) {
+                    return;
+                }
+                detach();
+                try {
+                    preview.setMainEditor(markdownEditor);
+                } catch (ProcessCanceledException canceled) {
+                    throw canceled;
+                } catch (RuntimeException | LinkageError failure) {
+                    disableNativePreview(failure);
+                    showSelectedView();
+                }
+            }
+
+            private void detach() {
+                component.removeComponentListener(this);
+                component.removeHierarchyListener(this);
+            }
+        }
+        var activation = new PreviewActivation();
+        component.addComponentListener(activation);
+        component.addHierarchyListener(activation);
+        Disposer.register(preview, activation::detach);
     }
 
     private void discardNativePreview() {

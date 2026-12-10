@@ -6,6 +6,8 @@ import com.liuzhihang.doc.view.enums.ContentTypeEnum;
 import com.liuzhihang.doc.view.render.Json5ExampleRenderer;
 import org.apache.commons.lang3.StringUtils;
 import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /** Renders an HTTP Client request from the same endpoint data as Copy cURL. */
 public final class RestRequestBuilder {
@@ -101,10 +103,27 @@ public final class RestRequestBuilder {
     }
 
     public static String commentedJson(String json, SchemaNode schema) {
-        return render(JsonParser.parseString(json), schema, 0);
+        return commentedJson(JsonParser.parseString(json), schema, RestRequestBuilder::findField, SchemaNode::getDesc);
     }
 
-    private static String render(JsonElement element, SchemaNode schema, int level) {
+    static String commentedJson(JsonElement json, SchemaNode schema,
+                                BiFunction<SchemaNode, String, SchemaNode> findField,
+                                Function<SchemaNode, String> description) {
+        return render(json, schema, 0, findField, description);
+    }
+
+    private static SchemaNode findField(SchemaNode schema, String name) {
+        if (schema != null && schema.getChildList() != null) {
+            for (SchemaNode field : schema.getChildList()) {
+                if (field != null && name.equals(field.getName())) return field;
+            }
+        }
+        return null;
+    }
+
+    private static String render(JsonElement element, SchemaNode schema, int level,
+                                 BiFunction<SchemaNode, String, SchemaNode> findField,
+                                 Function<SchemaNode, String> description) {
         if (element.isJsonArray()) {
             JsonArray array = element.getAsJsonArray();
             if (array.isEmpty()) {
@@ -116,7 +135,7 @@ public final class RestRequestBuilder {
                 child = schema.getChildList().getFirst();
             }
             for (JsonElement item : array) {
-                items.add(indent(level + 1) + render(item, child, level + 1));
+                items.add(indent(level + 1) + render(item, child, level + 1, findField, description));
             }
             return "[\n" + String.join(",\n", items) + "\n" + indent(level) + "]";
         }
@@ -129,18 +148,14 @@ public final class RestRequestBuilder {
         }
         List<String> entries = new ArrayList<>();
         for (var entry : object.entrySet()) {
-            SchemaNode field = null;
-            if (schema != null && schema.getChildList() != null) {
-                for (SchemaNode candidate : schema.getChildList()) {
-                if (candidate != null && entry.getKey().equals(candidate.getName())) { field = candidate; break; }
-            }
-            }
+            SchemaNode field = findField.apply(schema, entry.getKey());
             StringBuilder line = new StringBuilder();
             String fieldIndent = indent(level + 1);
             if (field != null) {
-                Json5ExampleRenderer.appendFieldComment(line, fieldIndent, field.getDesc());
+                Json5ExampleRenderer.appendFieldComment(line, fieldIndent, description.apply(field));
             }
-            line.append(fieldIndent).append(GSON.toJson(entry.getKey())).append(": ").append(render(entry.getValue(), field, level + 1));
+            line.append(fieldIndent).append(GSON.toJson(entry.getKey())).append(": ")
+                    .append(render(entry.getValue(), field, level + 1, findField, description));
             entries.add(line.toString());
         }
         return "{\n" + String.join(",\n", entries) + "\n" + indent(level) + "}";

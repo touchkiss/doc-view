@@ -1,5 +1,8 @@
 <idea-plugin>
     <extensions defaultExtensionNs="com.intellij">
+        <gotoDeclarationHandler
+                implementation="com.liuzhihang.doc.view.integration.intellij.httpclient.spring.SpringRequestBodyGotoDeclarationHandler"
+                order="before JsonSchemaGotoDeclarationHandler"/>
         <spring.mvc.mergingMvcRequestMappingLineMarkerProvider
                 implementation="com.liuzhihang.doc.view.integration.intellij.httpclient.spring.SpringJson5GutterProvider"/>
     </extensions>

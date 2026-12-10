@@ -93,7 +93,7 @@ final class JacksonPropertyProjection {
         return members;
     }
 
-    private static String explicitName(PsiModifierListOwner member, String fallback) {
+    static String explicitName(PsiModifierListOwner member, String fallback) {
         PsiAnnotation property = member.getAnnotation(JsonPropertyConstant.JSON_PROPERTY);
         if (property != null
                 && PsiConstantUtils.constantValue(property.findAttributeValue(ANNOTATION_VALUE)) instanceof String name
